@@ -11,10 +11,10 @@ Status: draft. The asset section is incomplete until provenance is confirmed.
 |---|---|---|---|---|
 | Cairo (Regular, Bold, Black) | 3.130 | SIL Open Font License 1.1 | Copyright 2009 The Cairo Project Authors | https://github.com/Gue3bara/Cairo |
 
-The licence and copyright are declared in the font's own name table. The OFL text must ship with
-the app at `assets/fonts/OFL.txt`; it is not in the repository yet. The font's copyright line
-declares no Reserved Font Name, so the files can be bundled unmodified under the app's GPL
-distribution.
+The licence and copyright are declared in the font's own name table. The full OFL text ships with
+the app at `assets/fonts/OFL.txt` and is declared in `pubspec.yaml` so it is bundled in the APK.
+The font's copyright line declares no Reserved Font Name, so the files can be bundled unmodified
+under the app's GPL distribution.
 
 ## Dart and Flutter packages
 

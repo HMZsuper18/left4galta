@@ -88,13 +88,13 @@ The source code is licensed under the GNU GPL-3.0-or-later; see `LICENSE`.
 The GPL covers the code only. Art, audio and fonts are third-party or unconfirmed works and are
 **not** licensed under the GPL: `THIRD_PARTY_NOTICES.md` lists each group with its own status, and
 several asset groups currently have no confirmed licence. As a result this repository is not yet
-redistributable as a whole. The Cairo font is under the SIL Open Font License 1.1; its `OFL.txt`
-still has to be added at `assets/fonts/OFL.txt`.
+redistributable as a whole. The Cairo font is under the SIL Open Font License 1.1; its full licence
+text ships at `assets/fonts/OFL.txt`.
 
 ## بالعربية
 
-لعبة بقاء تعاونية عربية ضد الزومبي، من لاعبين لـ٤ لاعبين على نفس شبكة الواي فاي، بدون حسابات
-أو سيرفر. الأنماط: قصة تعاونية (٢ أو ٤)، و١ ضد ١، و٢ ضد ٢.
+لعبة بقاء تعاونية عربية ضد الزومبي، من لاعب واحد لـ٤ لاعبين على نفس شبكة الواي فاي، بدون حسابات
+أو سيرفر. الأنماط: قصة (فردية أو ٢ أو ٤)، و١ ضد ١، و٢ ضد ٢.
 
 للتشغيل: ثبّت Flutter 3.47 وJDK 17، ثم `flutter pub get` و`flutter run`. الاختبارات:
 `flutter test`. البناء: `flutter build apk --release` (موقّع بمفتاح التطوير حاليًا، للتجربة فقط).

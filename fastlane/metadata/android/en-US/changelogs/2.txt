@@ -1,0 +1,7 @@
+First tracked release (0.2.0).
+
+- Story for 1, 2 or 4 players: 50 levels over 5 chapters, ending in an escape, with difficulty that scales with the player count.
+- 1v1 and 2v2 team matches over the local network.
+- LAN rooms with a four-digit code, QR join and a discovered-room list.
+- Solo control, or duo mode splitting movement and aiming across two devices.
+- 8 weapons, 16 zombie types, Arabic interface, saved settings and progress.

@@ -1,0 +1,17 @@
+An Arabic co-op zombie survival game for you and your friends on the same Wi-Fi network. No account, no server, no internet required.
+
+Modes:
+- Solo story: 50 levels across five chapters — forest, swamp, abandoned city, factory, and the road to freedom. Objectives rotate between surviving waves, killing a target, collecting supplies, reaching a point, and defending a position, ending with an escape level. Played alone with adjusted difficulty.
+- Story co-op for two or four players: the same campaign, with more zombies the more players join.
+- 1v1 and 2v2: team matches over the local network.
+
+How it plays:
+- Create a room on one device, then share the four-digit room code or a QR code, or pick the room from the discovered list on your network.
+- Full control on one device, or split control between two devices in duo mode: one device moves, the other aims.
+- Eight weapons and sixteen zombie types, plus settings for aim sensitivity, joystick size and opacity.
+
+Privacy:
+- Everything runs on your local network. No accounts, no tracking, no data leaves your devices. Progress and settings stay on the device.
+- The camera is used only when you scan a room QR code, and only with your permission.
+
+The interface is fully Arabic and the game runs in landscape.

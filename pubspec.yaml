@@ -75,6 +75,7 @@ flutter:
     - assets/ui/
     - assets/ui/avatars/
     - assets/icons/
+    - assets/fonts/OFL.txt
   fonts:
     - family: Cairo
       fonts:
