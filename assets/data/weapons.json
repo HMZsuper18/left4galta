@@ -1,0 +1,178 @@
+[
+  {
+    "id": "ak47",
+    "name_ar": "AK-47",
+    "damage": 28.0,
+    "fire_interval": 0.125,
+    "spread_deg": 4.0,
+    "range_px": 1000.0,
+    "projectile_speed": 0.0,
+    "explosion_radius": 0.0,
+    "reload_time": 2.0,
+    "mag_size": 30,
+    "magazines": 5,
+    "pellets": 1,
+    "automatic": true,
+    "texture": "weapon_machine.png",
+    "tint": [
+      230,
+      166,
+      102,
+      255
+    ]
+  },
+  {
+    "id": "awm",
+    "name_ar": "AWM",
+    "damage": 120.0,
+    "fire_interval": 1.4,
+    "spread_deg": 1.0,
+    "range_px": 1600.0,
+    "projectile_speed": 0.0,
+    "explosion_radius": 0.0,
+    "reload_time": 3.0,
+    "mag_size": 5,
+    "magazines": 5,
+    "pellets": 1,
+    "automatic": false,
+    "texture": "weapon_silencer.png",
+    "tint": [
+      166,
+      204,
+      255,
+      255
+    ]
+  },
+  {
+    "id": "minigun",
+    "name_ar": "مينيغان",
+    "damage": 18.0,
+    "fire_interval": 0.066,
+    "spread_deg": 8.0,
+    "range_px": 900.0,
+    "projectile_speed": 0.0,
+    "explosion_radius": 0.0,
+    "reload_time": 4.0,
+    "mag_size": 100,
+    "magazines": 5,
+    "pellets": 1,
+    "automatic": true,
+    "texture": "weapon_machine.png",
+    "tint": [
+      166,
+      166,
+      166,
+      255
+    ]
+  },
+  {
+    "id": "mp40",
+    "name_ar": "MP40",
+    "damage": 22.0,
+    "fire_interval": 0.11,
+    "spread_deg": 6.0,
+    "range_px": 850.0,
+    "projectile_speed": 0.0,
+    "explosion_radius": 0.0,
+    "reload_time": 2.0,
+    "mag_size": 32,
+    "magazines": 5,
+    "pellets": 1,
+    "automatic": true,
+    "texture": "weapon_machine.png",
+    "tint": [
+      242,
+      178,
+      128,
+      255
+    ]
+  },
+  {
+    "id": "mp5",
+    "name_ar": "MP5",
+    "damage": 18.0,
+    "fire_interval": 0.09,
+    "spread_deg": 5.0,
+    "range_px": 850.0,
+    "projectile_speed": 0.0,
+    "explosion_radius": 0.0,
+    "reload_time": 1.8,
+    "mag_size": 30,
+    "magazines": 5,
+    "pellets": 1,
+    "automatic": true,
+    "texture": "weapon_machine.png",
+    "tint": [
+      204,
+      204,
+      242,
+      255
+    ]
+  },
+  {
+    "id": "pistol",
+    "name_ar": "مسدس",
+    "damage": 20.0,
+    "fire_interval": 0.5,
+    "spread_deg": 1.5,
+    "range_px": 900.0,
+    "projectile_speed": 0.0,
+    "explosion_radius": 0.0,
+    "reload_time": 1.2,
+    "mag_size": 12,
+    "magazines": 5,
+    "pellets": 1,
+    "automatic": false,
+    "texture": "weapon_gun.png",
+    "tint": [
+      255,
+      255,
+      255,
+      255
+    ]
+  },
+  {
+    "id": "rpg7",
+    "name_ar": "RPG-7",
+    "damage": 150.0,
+    "fire_interval": 2.0,
+    "spread_deg": 1.0,
+    "range_px": 900.0,
+    "projectile_speed": 650.0,
+    "explosion_radius": 160.0,
+    "reload_time": 3.5,
+    "mag_size": 1,
+    "magazines": 5,
+    "pellets": 1,
+    "automatic": false,
+    "texture": "weapon_machine.png",
+    "tint": [
+      128,
+      230,
+      102,
+      255
+    ]
+  },
+  {
+    "id": "shotgun",
+    "name_ar": "شوزن",
+    "damage": 12.0,
+    "fire_interval": 1.0,
+    "spread_deg": 14.0,
+    "range_px": 520.0,
+    "projectile_speed": 0.0,
+    "explosion_radius": 0.0,
+    "reload_time": 2.5,
+    "mag_size": 6,
+    "magazines": 5,
+    "pellets": 8,
+    "automatic": false,
+    "texture": "weapon_gun.png",
+    "tint": [
+      255,
+      191,
+      115,
+      255
+    ]
+  }
+]

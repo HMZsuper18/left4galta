@@ -1,0 +1,453 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flame/components.dart';
+import 'package:flame/game.dart';
+import 'package:flutter/material.dart';
+
+import '../../services/game_data.dart';
+import '../arena.dart';
+import '../match_session.dart';
+import '../match_state.dart';
+
+class ArenaGame extends FlameGame {
+  ArenaGame(this.session) : super(world: World(), camera: CameraComponent());
+
+  final MatchSession session;
+  final Map<int, _PlayerView> _players = {};
+  final Map<int, _ZombieView> _zombies = {};
+  final Map<int, _PickupView> _pickups = {};
+  late final _OverlayView _overlay;
+  Sprite? _floor;
+  Sprite? _wall;
+  final Map<String, Sprite> _playerSprites = {};
+  Sprite? _zombieSprite;
+  final Map<String, Sprite> _weaponSprites = {};
+
+  @override
+  Color backgroundColor() => const Color(0xFF18322A);
+
+  @override
+  Future<void> onLoad() async {
+    images.prefix = 'assets/';
+    _floor = await _sprite('sprites/tiles/floor_grass.png');
+    _wall = await _sprite('sprites/tiles/wall_dark.png');
+    _zombieSprite = await _sprite('sprites/characters/zombie.png');
+    for (final name in ['player_soldier', 'player_survivor', 'player_woman', 'player_blue']) {
+      _playerSprites[name] = await _sprite('sprites/characters/$name.png');
+    }
+    for (final weapon in GameData.instance.weapons.values) {
+      _weaponSprites[weapon.id] = await _sprite('sprites/weapons/${weapon.texture}');
+    }
+    world.add(_FloorView(session.arena, _floor!));
+    for (final wall in session.arena.walls) {
+      world.add(_WallView(wall, _wall!));
+    }
+    _overlay = _OverlayView(session);
+    world.add(_overlay);
+    _syncEntities(force: true);
+    camera.viewfinder.anchor = Anchor.center;
+    camera.viewfinder.zoom = 1;
+    _followLocal(force: true);
+  }
+
+  Future<Sprite> _sprite(String path) async => Sprite(await images.load(path));
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    _syncEntities();
+    _followLocal();
+  }
+
+  void _syncEntities({bool force = false}) {
+    final state = session.state;
+    for (final player in state.players.values) {
+      var view = _players[player.id];
+      if (view == null) {
+        final name = ['player_soldier', 'player_survivor', 'player_woman', 'player_blue'][player.id % 4];
+        view = _PlayerView(player, _playerSprites[name]!, player.id == state.localId);
+        _players[player.id] = view;
+        world.add(view);
+      }
+      view.updateFromState(player, force);
+    }
+    for (final id in _players.keys.toList()) {
+      if (!state.players.containsKey(id)) {
+        _players.remove(id)?.removeFromParent();
+      }
+    }
+    for (final zombie in state.zombies.values) {
+      var view = _zombies[zombie.zid];
+      if (view == null) {
+        final data = GameData.instance.zombies[zombie.dataId];
+        if (data == null || _zombieSprite == null) continue;
+        view = _ZombieView(zombie, _zombieSprite!, data);
+        _zombies[zombie.zid] = view;
+        world.add(view);
+      }
+      view.updateFromState(zombie, force);
+    }
+    for (final id in _zombies.keys.toList()) {
+      if (!state.zombies.containsKey(id)) {
+        _zombies.remove(id)?.removeFromParent();
+      }
+    }
+    for (final pickup in state.pickups.values) {
+      if (!pickup.visible) {
+        _pickups.remove(pickup.id)?.removeFromParent();
+        continue;
+      }
+      var view = _pickups[pickup.id];
+      if (view == null) {
+        final sprite = _weaponSprites[pickup.weaponId] ?? _weaponSprites['pistol'];
+        if (sprite == null) continue;
+        view = _PickupView(pickup, sprite, pickup.kind == 'molotov');
+        _pickups[pickup.id] = view;
+        world.add(view);
+      }
+      view.updateFromState(pickup, force);
+    }
+    for (final id in _pickups.keys.toList()) {
+      if (!state.pickups.containsKey(id) || !state.pickups[id]!.visible) {
+        _pickups.remove(id)?.removeFromParent();
+      }
+    }
+  }
+
+  void _followLocal({bool force = false}) {
+    final local = session.state.localPlayer;
+    if (local == null) return;
+    final target = Vector2(local.pos.dx, local.pos.dy);
+    if (force) {
+      camera.viewfinder.position = target;
+    } else {
+      camera.viewfinder.position = camera.viewfinder.position * .82 + target * .18;
+    }
+  }
+}
+
+class _FloorView extends Component {
+  _FloorView(this.arena, this.sprite);
+  final ArenaMap arena;
+  final Sprite sprite;
+
+  @override
+  void render(ui.Canvas canvas) {
+    final image = sprite.image;
+    final paint = ui.Paint()..colorFilter = const ColorFilter.mode(Color(0xFF2A4B35), BlendMode.modulate);
+    final tile = sprite.srcSize;
+    for (var y = 0.0; y < arena.height; y += tile.y) {
+      for (var x = 0.0; x < arena.width; x += tile.x) {
+        canvas.drawImageRect(image, sprite.src, Rect.fromLTWH(x, y, tile.x, tile.y), paint);
+      }
+    }
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, arena.width, arena.height),
+      ui.Paint()..color = const Color(0x55061E26),
+    );
+  }
+}
+
+class _WallView extends Component {
+  _WallView(this.rect, this.sprite);
+  final Rect rect;
+  final Sprite sprite;
+
+  @override
+  void render(ui.Canvas canvas) {
+    final paint = ui.Paint()..colorFilter = const ColorFilter.mode(Color(0xFF45514A), BlendMode.modulate);
+    canvas.drawImageRect(sprite.image, sprite.src, rect, paint);
+    canvas.drawRect(rect, ui.Paint()..color = const Color(0xFF071D24));
+    canvas.drawRect(
+      rect,
+      ui.Paint()
+        ..color = const Color(0x66F0A34A)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+  }
+}
+
+class _PlayerView extends PositionComponent {
+  _PlayerView(this.player, this.sprite, this.isLocal)
+      : super(position: Vector2(player.pos.dx, player.pos.dy), anchor: Anchor.center, size: Vector2(44, 54), priority: 20);
+
+  final PlayerState player;
+  final Sprite sprite;
+  final bool isLocal;
+  Vector2 _target = Vector2.zero();
+  double _targetAngle = 0;
+
+  void updateFromState(PlayerState state, bool force) {
+    _target = Vector2(state.pos.dx, state.pos.dy);
+    _targetAngle = math.atan2(state.aim.dy, state.aim.dx);
+    if (force) {
+      position = _target.clone();
+      angle = _targetAngle;
+    }
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    position = position + (_target - position) * (dt * 18).clamp(0, 1);
+    var delta = _targetAngle - angle;
+    while (delta > math.pi) {
+      delta -= math.pi * 2;
+    }
+    while (delta < -math.pi) {
+      delta += math.pi * 2;
+    }
+    angle += delta * (dt * 20).clamp(0, 1);
+  }
+
+  @override
+  void render(ui.Canvas canvas) {
+    final team = player.team == 0 ? const Color(0xFF5AB9FF) : const Color(0xFFFF7468);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(size.x / 2, size.y / 2 + 12), width: 50, height: 20),
+      ui.Paint()..color = const Color(0x55000000),
+    );
+    canvas.drawCircle(Offset(size.x / 2, size.y / 2), 28, ui.Paint()..color = team.withValues(alpha: .16));
+    canvas.drawCircle(
+      Offset(size.x / 2, size.y / 2),
+      28,
+      ui.Paint()
+        ..color = team.withValues(alpha: .7)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    final paint = ui.Paint();
+    if (player.downed || player.dead) {
+      paint.colorFilter = const ColorFilter.mode(Color(0xFF6B6B6B), BlendMode.modulate);
+    }
+    canvas.save();
+    canvas.translate(size.x / 2, size.y / 2);
+    canvas.rotate(angle);
+    canvas.drawImageRect(
+      sprite.image,
+      sprite.src,
+      Rect.fromCenter(center: Offset.zero, width: 44, height: 54),
+      paint,
+    );
+    canvas.restore();
+    if (isLocal) {
+      canvas.drawCircle(
+        Offset(size.x / 2, size.y / 2),
+        32,
+        ui.Paint()
+          ..color = const Color(0xAAFFF3D8)
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+    if (player.huggedBy >= 0) {
+      canvas.drawCircle(Offset(size.x / 2, size.y / 2), 34, ui.Paint()..color = const Color(0x44FF3B3B));
+    }
+  }
+}
+
+class _ZombieView extends PositionComponent {
+  _ZombieView(this.zombie, this.sprite, this.data)
+      : super(position: Vector2(zombie.pos.dx, zombie.pos.dy), anchor: Anchor.center, priority: 10);
+
+  final ZombieState zombie;
+  final Sprite sprite;
+  final dynamic data;
+  Vector2 _target = Vector2.zero();
+  double _targetAngle = 0;
+
+  void updateFromState(ZombieState state, bool force) {
+    _target = Vector2(state.pos.dx, state.pos.dy);
+    _targetAngle = state.rotation;
+    if (force) {
+      position = _target.clone();
+      angle = _targetAngle;
+    }
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    position = position + (_target - position) * (dt * 14).clamp(0, 1);
+    var delta = _targetAngle - angle;
+    while (delta > math.pi) {
+      delta -= math.pi * 2;
+    }
+    while (delta < -math.pi) {
+      delta += math.pi * 2;
+    }
+    angle += delta * (dt * 14).clamp(0, 1);
+  }
+
+  @override
+  void render(ui.Canvas canvas) {
+    final scale = data.scaleMul as double;
+    final radius = data.radius as double;
+    final tint = data.tint as Color;
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset(0, radius * .55), width: radius * 2.1, height: radius * 1.1),
+      ui.Paint()..color = const Color(0x44000000),
+    );
+    final paint = ui.Paint()..colorFilter = ColorFilter.mode(tint, BlendMode.modulate);
+    canvas.save();
+    canvas.rotate(angle);
+    canvas.drawImageRect(
+      sprite.image,
+      sprite.src,
+      Rect.fromCenter(center: Offset.zero, width: 44 * scale, height: 54 * scale),
+      paint,
+    );
+    canvas.restore();
+    final hpFrac = (zombie.hp / zombie.maxHp).clamp(0, 1);
+    if (hpFrac < .99) {
+      final w = radius * 2;
+      canvas.drawRect(Rect.fromLTWH(-w / 2, -radius - 18, w, 5), ui.Paint()..color = const Color(0xCC061E26));
+      canvas.drawRect(
+        Rect.fromLTWH(-w / 2, -radius - 18, w * hpFrac, 5),
+        ui.Paint()..color = const Color(0xFFD94A4A),
+      );
+    }
+  }
+}
+
+class _PickupView extends PositionComponent {
+  _PickupView(this.pickup, this.sprite, this.molotov)
+      : super(position: Vector2(pickup.pos.dx, pickup.pos.dy), anchor: Anchor.center, priority: 5);
+
+  final PickupState pickup;
+  final Sprite sprite;
+  final bool molotov;
+  Vector2 _target = Vector2.zero();
+
+  void updateFromState(PickupState state, bool force) {
+    _target = Vector2(state.pos.dx, state.pos.dy);
+    if (force) position = _target.clone();
+  }
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    position = position + (_target - position) * (dt * 10).clamp(0, 1);
+  }
+
+  @override
+  void render(ui.Canvas canvas) {
+    canvas.drawCircle(Offset.zero, 30, ui.Paint()..color = const Color(0x2235D6B2));
+    canvas.drawCircle(
+      Offset.zero,
+      26,
+      ui.Paint()
+        ..color = const Color(0xAAFFF3D8)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+    if (pickup.kind == 'supply') {
+      final rect = Rect.fromCenter(center: Offset.zero, width: 42, height: 34);
+      final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(7));
+      canvas.drawRRect(rrect, ui.Paint()..color = const Color(0xFF8B5A2B));
+      canvas.drawRRect(
+        rrect,
+        ui.Paint()
+          ..color = const Color(0xFFFFD54A)
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+      final cross = ui.Paint()
+        ..color = const Color(0xFFFFF8E8)
+        ..strokeWidth = 4
+        ..strokeCap = ui.StrokeCap.round;
+      canvas.drawLine(const Offset(-8, 0), const Offset(8, 0), cross);
+      canvas.drawLine(const Offset(0, -8), const Offset(0, 8), cross);
+      return;
+    }
+    final paint = ui.Paint()
+      ..colorFilter = ColorFilter.mode(molotov ? const Color(0xFFFF8A3D) : const Color(0xFFF7F1DF), BlendMode.modulate);
+    canvas.drawImageRect(
+      sprite.image,
+      sprite.src,
+      Rect.fromCenter(center: Offset.zero, width: 40, height: 24),
+      paint,
+    );
+  }
+}
+
+class _OverlayView extends Component {
+  _OverlayView(this.session);
+  final MatchSession session;
+
+  @override
+  void render(ui.Canvas canvas) {
+    final state = session.state;
+    if (state.objectiveType == 'defend' && state.generatorAlive) {
+      final p = state.objectivePos;
+      canvas.drawCircle(p, state.objectiveRadius, ui.Paint()..color = const Color(0x2235D6B2));
+      canvas.drawCircle(
+        p,
+        state.objectiveRadius,
+        ui.Paint()
+          ..color = const Color(0xAA35D6B2)
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
+      canvas.drawCircle(p, 46, ui.Paint()..color = const Color(0xCC0F303A));
+      canvas.drawCircle(
+        p,
+        46,
+        ui.Paint()
+          ..color = const Color(0xFFF08A4B)
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 4,
+      );
+      final frac = (state.generatorHp / state.generatorMaxHp).clamp(0.0, 1.0);
+      const w = 120.0;
+      final top = p.dy - state.objectiveRadius - 22;
+      canvas.drawRect(Rect.fromLTWH(p.dx - w / 2, top, w, 8), ui.Paint()..color = const Color(0xCC061E26));
+      canvas.drawRect(Rect.fromLTWH(p.dx - w / 2, top, w * frac, 8), ui.Paint()..color = const Color(0xFF35D6B2));
+    }
+    if (state.objectiveType == 'reach') {
+      final p = state.objectivePos;
+      canvas.drawCircle(p, state.objectiveRadius, ui.Paint()..color = const Color(0x2235D6B2));
+      canvas.drawCircle(
+        p,
+        state.objectiveRadius,
+        ui.Paint()
+          ..color = const Color(0xAA35D6B2)
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 4,
+      );
+      canvas.drawCircle(
+        p,
+        state.objectiveRadius * .6,
+        ui.Paint()
+          ..color = const Color(0x66FFF8E8)
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+    for (final hazard in session.state.hazards.values) {
+      final p = Offset(hazard.pos.dx, hazard.pos.dy);
+      canvas.drawCircle(p, hazard.radius, ui.Paint()..color = const Color(0x44FF7A3D));
+      canvas.drawCircle(
+        p,
+        hazard.radius,
+        ui.Paint()
+          ..color = const Color(0xAAFFB067)
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
+    }
+    for (final effect in session.state.effects) {
+      final alpha = (effect.ttl * 12).clamp(0, 1).toDouble();
+      canvas.drawLine(
+        Offset(effect.from.dx, effect.from.dy),
+        Offset(effect.to.dx, effect.to.dy),
+        ui.Paint()
+          ..color = effect.color.withValues(alpha: alpha)
+          ..strokeWidth = 3
+          ..strokeCap = ui.StrokeCap.round,
+      );
+    }
+  }
+}

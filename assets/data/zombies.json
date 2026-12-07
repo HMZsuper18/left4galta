@@ -1,0 +1,322 @@
+[
+  {
+    "id": "armored",
+    "name_ar": "مدرّع",
+    "tier": 4,
+    "base_hp": 230.0,
+    "base_speed": 60.0,
+    "base_damage": 18.0,
+    "attack_range": 44.0,
+    "attack_cooldown": 1.2,
+    "radius": 24.0,
+    "scale_mul": 1.15,
+    "texture": "zombie.png",
+    "tint": [
+      140,
+      153,
+      173,
+      255
+    ],
+    "behavior": "armored.gd"
+  },
+  {
+    "id": "banshee",
+    "name_ar": "بانشي",
+    "tier": 5,
+    "base_hp": 45.0,
+    "base_speed": 60.0,
+    "base_damage": 20.0,
+    "attack_range": 40.0,
+    "attack_cooldown": 0.8,
+    "radius": 18.0,
+    "scale_mul": 0.95,
+    "texture": "zombie.png",
+    "tint": [
+      230,
+      217,
+      242,
+      255
+    ],
+    "behavior": "banshee.gd"
+  },
+  {
+    "id": "brute",
+    "name_ar": "ضخم",
+    "tier": 2,
+    "base_hp": 420.0,
+    "base_speed": 45.0,
+    "base_damage": 25.0,
+    "attack_range": 50.0,
+    "attack_cooldown": 1.4,
+    "radius": 34.0,
+    "scale_mul": 1.55,
+    "texture": "zombie.png",
+    "tint": [
+      140,
+      97,
+      64,
+      255
+    ],
+    "behavior": "brute.gd"
+  },
+  {
+    "id": "charger",
+    "name_ar": "مهاجم",
+    "tier": 4,
+    "base_hp": 200.0,
+    "base_speed": 75.0,
+    "base_damage": 22.0,
+    "attack_range": 44.0,
+    "attack_cooldown": 1.2,
+    "radius": 25.0,
+    "scale_mul": 1.2,
+    "texture": "zombie.png",
+    "tint": [
+      166,
+      51,
+      51,
+      255
+    ],
+    "behavior": "charger.gd"
+  },
+  {
+    "id": "exploder",
+    "name_ar": "متفجّر",
+    "tier": 2,
+    "base_hp": 70.0,
+    "base_speed": 80.0,
+    "base_damage": 15.0,
+    "attack_range": 40.0,
+    "attack_cooldown": 1.0,
+    "radius": 23.0,
+    "scale_mul": 1.05,
+    "texture": "zombie.png",
+    "tint": [
+      255,
+      140,
+      51,
+      255
+    ],
+    "behavior": "exploder.gd"
+  },
+  {
+    "id": "gasbag",
+    "name_ar": "كيس غاز",
+    "tier": 4,
+    "base_hp": 180.0,
+    "base_speed": 45.0,
+    "base_damage": 8.0,
+    "attack_range": 44.0,
+    "attack_cooldown": 1.4,
+    "radius": 30.0,
+    "scale_mul": 1.35,
+    "texture": "zombie.png",
+    "tint": [
+      191,
+      217,
+      64,
+      255
+    ],
+    "behavior": "gasbag.gd"
+  },
+  {
+    "id": "hugger",
+    "name_ar": "حاضن",
+    "tier": 2,
+    "base_hp": 55.0,
+    "base_speed": 90.0,
+    "base_damage": 5.0,
+    "attack_range": 38.0,
+    "attack_cooldown": 1.0,
+    "radius": 20.0,
+    "scale_mul": 0.95,
+    "texture": "zombie.png",
+    "tint": [
+      255,
+      140,
+      191,
+      255
+    ],
+    "behavior": "hugger.gd"
+  },
+  {
+    "id": "leaper",
+    "name_ar": "قافز",
+    "tier": 3,
+    "base_hp": 75.0,
+    "base_speed": 95.0,
+    "base_damage": 16.0,
+    "attack_range": 40.0,
+    "attack_cooldown": 1.0,
+    "radius": 20.0,
+    "scale_mul": 0.95,
+    "texture": "zombie.png",
+    "tint": [
+      255,
+      115,
+      89,
+      255
+    ],
+    "behavior": "leaper.gd"
+  },
+  {
+    "id": "normal",
+    "name_ar": "عادي",
+    "tier": 1,
+    "base_hp": 60.0,
+    "base_speed": 65.0,
+    "base_damage": 8.0,
+    "attack_range": 42.0,
+    "attack_cooldown": 1.0,
+    "radius": 22.0,
+    "scale_mul": 1.0,
+    "texture": "zombie.png",
+    "tint": [
+      158,
+      199,
+      140,
+      255
+    ],
+    "behavior": "normal.gd"
+  },
+  {
+    "id": "reviver",
+    "name_ar": "منعش",
+    "tier": 6,
+    "base_hp": 90.0,
+    "base_speed": 85.0,
+    "base_damage": 0.0,
+    "attack_range": 40.0,
+    "attack_cooldown": 1.0,
+    "radius": 21.0,
+    "scale_mul": 1.0,
+    "texture": "zombie.png",
+    "tint": [
+      166,
+      89,
+      230,
+      255
+    ],
+    "behavior": "reviver.gd"
+  },
+  {
+    "id": "runner",
+    "name_ar": "عدّاء",
+    "tier": 1,
+    "base_hp": 35.0,
+    "base_speed": 150.0,
+    "base_damage": 6.0,
+    "attack_range": 38.0,
+    "attack_cooldown": 0.7,
+    "radius": 18.0,
+    "scale_mul": 0.9,
+    "texture": "zombie.png",
+    "tint": [
+      140,
+      242,
+      140,
+      255
+    ],
+    "behavior": "runner.gd"
+  },
+  {
+    "id": "screamer",
+    "name_ar": "صارخ",
+    "tier": 3,
+    "base_hp": 25.0,
+    "base_speed": 80.0,
+    "base_damage": 4.0,
+    "attack_range": 36.0,
+    "attack_cooldown": 1.2,
+    "radius": 17.0,
+    "scale_mul": 0.9,
+    "texture": "zombie.png",
+    "tint": [
+      255,
+      115,
+      230,
+      255
+    ],
+    "behavior": "screamer.gd"
+  },
+  {
+    "id": "spitter",
+    "name_ar": "باصق",
+    "tier": 3,
+    "base_hp": 60.0,
+    "base_speed": 65.0,
+    "base_damage": 8.0,
+    "attack_range": 42.0,
+    "attack_cooldown": 1.0,
+    "radius": 21.0,
+    "scale_mul": 1.0,
+    "texture": "zombie.png",
+    "tint": [
+      140,
+      255,
+      102,
+      255
+    ],
+    "behavior": "spitter.gd"
+  },
+  {
+    "id": "splitter",
+    "name_ar": "منقسم",
+    "tier": 5,
+    "base_hp": 140.0,
+    "base_speed": 75.0,
+    "base_damage": 14.0,
+    "attack_range": 42.0,
+    "attack_cooldown": 1.0,
+    "radius": 24.0,
+    "scale_mul": 1.1,
+    "texture": "zombie.png",
+    "tint": [
+      102,
+      166,
+      255,
+      255
+    ],
+    "behavior": "splitter.gd"
+  },
+  {
+    "id": "titan",
+    "name_ar": "التايتان",
+    "tier": 6,
+    "base_hp": 2400.0,
+    "base_speed": 38.0,
+    "base_damage": 40.0,
+    "attack_range": 72.0,
+    "attack_cooldown": 1.8,
+    "radius": 60.0,
+    "scale_mul": 2.6,
+    "texture": "zombie.png",
+    "tint": [
+      89,
+      76,
+      76,
+      255
+    ],
+    "behavior": "titan.gd"
+  },
+  {
+    "id": "boaster",
+    "name_ar": "بوستر امبوستر",
+    "tier": 6,
+    "base_hp": 1400.0,
+    "base_speed": 38.0,
+    "base_damage": 34.0,
+    "attack_range": 72.0,
+    "attack_cooldown": 1.6,
+    "radius": 48.0,
+    "scale_mul": 2.4,
+    "texture": "zombie.png",
+    "tint": [
+      255,
+      196,
+      64,
+      255
+    ],
+    "behavior": "titan.gd"
+  }
+]

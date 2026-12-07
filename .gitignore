@@ -1,0 +1,78 @@
+# left4galta — proposed .gitignore
+# Replaces the Flutter default at the repo root. Lines marked "(added)" are the only
+# additions over the stock Flutter file; keep the rest as-is so future Flutter
+# template updates stay easy to merge.
+
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# VS Code: launch.json and tasks.json are worth sharing; keep the folder ignored for now.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication / obfuscation
+app.*.symbols
+app.*.map.json
+
+# Android Studio build artifacts
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Android local SDK path and signing material (added)
+# android/.gitignore already covers android/local.properties and android/key.properties;
+# these root-level patterns catch keystores moved out of android/ by mistake.
+android/local.properties
+android/key.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+
+# Distribution artifacts (added)
+/dist/
+*.apk
+*.aab
+*.ipa
+
+# Local secrets and pinned-tool state (added)
+.env
+.env.*
+.fvm/
+dart_defines.json
+
+# Patch leftovers (added)
+*.orig
+*.rej
+
+# Widget Preview related
+.widget_preview/
+
+# pubspec.lock stays committed: this is an application, not a package.
