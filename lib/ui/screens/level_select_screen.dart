@@ -373,7 +373,7 @@ class _LevelTile extends StatelessWidget {
                           style: TextStyle(
                             fontFamily: 'Cairo',
                             fontWeight: FontWeight.w700,
-                            fontSize: 12,
+                            fontSize: 13,
                             color: locked ? AppColors.muted : AppColors.creamAlt,
                           ),
                         ),
@@ -383,7 +383,7 @@ class _LevelTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: 'Cairo',
-                            fontSize: 10,
+                            fontSize: 12,
                             color: locked ? AppColors.muted.withValues(alpha: .6) : AppColors.mutedOnCard,
                           ),
                         ),

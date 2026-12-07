@@ -7,6 +7,7 @@ import '../../game/flame/arena_game.dart';
 import '../../game/match_session.dart';
 import '../../game/match_state.dart';
 import '../../models/match_config.dart';
+import '../../services/app_lifecycle.dart';
 import '../../services/game_data.dart';
 import '../../dev_launch.dart';
 import '../../services/progress_store.dart';
@@ -53,6 +54,7 @@ class _GameScreenState extends State<GameScreen> {
   bool _devNexted = false;
   bool _devPendingSet = false;
   bool _connectionLost = false;
+  bool _autoPaused = false;
 
   @override
   void initState() {
@@ -71,6 +73,22 @@ class _GameScreenState extends State<GameScreen> {
     _session.addListener(_onSessionChanged);
     _game = ArenaGame(_session);
     _session.start();
+    AppLifecycle.inBackground.addListener(_onBackgroundChanged);
+  }
+
+  void _onBackgroundChanged() {
+    if (!mounted) return;
+    if (AppLifecycle.inBackground.value) {
+      // Guests follow the host; pausing here would only hide their own screen.
+      if (!widget.isHost) return;
+      if (!_paused) {
+        _autoPaused = true;
+        _openPause();
+      }
+    } else if (_autoPaused) {
+      _autoPaused = false;
+      if (_paused) _resume();
+    }
   }
 
   @override
@@ -89,6 +107,7 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   void dispose() {
+    AppLifecycle.inBackground.removeListener(_onBackgroundChanged);
     WakelockPlus.disable();
     _session.removeListener(_onSessionChanged);
     if (_controller?.onReturnToLobby == _onReturnToLobby) {
@@ -281,8 +300,9 @@ class _GameScreenState extends State<GameScreen> {
                   _ErrorOverlay(message: _session.error!)
                 else if ((_controller?.error ?? '').isNotEmpty && !state.ended)
                   _ErrorOverlay(message: _controller!.error!),
-                if (!_paused && !state.ended && !state.escapeChoicePending && _session.error == null)
+                if (!_paused && !state.ended && !state.escapeChoicePending && _session.error == null && !state.hostPaused)
                   _Controls(session: _session),
+                if (!widget.isHost && state.hostPaused && !state.ended) const _HostPausedBanner(),
                 if (state.hasBoss)
                   Positioned(
                     bottom: 36,
@@ -605,6 +625,11 @@ class _Controls extends StatelessWidget {
     // pads at 1.3x so every control keeps its own label.
     final scaler = MediaQuery.textScalerOf(context);
     final scale = (scaler.scale(10) / 10).clamp(1.0, 1.3);
+    // On a 640x360 phone the action buttons cover pickups in the field; a
+    // smaller pair against the edge keeps the world readable.
+    final short = MediaQuery.sizeOf(context).height < 420;
+    final fireRadius = short ? 38.0 : 46.0;
+    final reloadRadius = short ? 30.0 : 34.0;
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
       child: LayoutBuilder(
@@ -639,10 +664,10 @@ class _Controls extends StatelessWidget {
               ),
             if (hasAim) ...[
               Positioned(
-                right: 44,
+                right: short ? 18 : 44,
                 bottom: bottom + size + 34,
                 child: _ActionButton(
-                  radius: 46,
+                  radius: fireRadius,
                   color: AppColors.red,
                   icon: Icons.center_focus_strong_rounded,
                   label: 'ضرب',
@@ -651,10 +676,10 @@ class _Controls extends StatelessWidget {
                 ),
               ),
               Positioned(
-                right: 44 + 96,
-                bottom: bottom + size + 28,
+                right: (short ? 18 : 44) + fireRadius * 2 + 8,
+                bottom: bottom + size + 30,
                 child: _ActionButton(
-                  radius: 34,
+                  radius: reloadRadius,
                   color: AppColors.blue,
                   icon: Icons.replay_rounded,
                   label: 'تعبئة',
@@ -868,7 +893,10 @@ class _PauseOverlay extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('وقفة', textAlign: TextAlign.center, style: Theme.of(context).textTheme.displayMedium?.copyWith(fontSize: 50)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('وقفة', textAlign: TextAlign.center, style: Theme.of(context).textTheme.displayMedium?.copyWith(fontSize: 50)),
+          ),
           const SizedBox(height: 4),
           const Text('خذ نفس، الزومبي بيستنوك.', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Cairo', color: AppColors.mutedOnCard)),
           const SizedBox(height: 14),
@@ -1091,10 +1119,46 @@ class _Modal extends StatelessWidget {
       color: const Color(0xCC061E26),
       alignment: Alignment.center,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: PanelCard(
-          padding: const EdgeInsets.all(20),
-          child: child,
+        constraints: BoxConstraints(
+          maxWidth: 520,
+          // Large system text must scroll inside the modal, not overflow it.
+          maxHeight: MediaQuery.sizeOf(context).height - 24,
+        ),
+        child: SingleChildScrollView(
+          child: PanelCard(
+            padding: EdgeInsets.all(MediaQuery.sizeOf(context).height < 420 ? 14 : 20),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown to guests when the host backgrounds or pauses the match.
+class _HostPausedBanner extends StatelessWidget {
+  const _HostPausedBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppColors.hudScrim,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border, width: 2),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: const [
+            Icon(Icons.pause_circle_filled_rounded, color: AppColors.yellow, size: 28),
+            SizedBox(width: 10),
+            Text(
+              'المضيف في وضع الإيقاف',
+              style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w900, fontSize: 18, color: AppColors.cream),
+            ),
+          ],
         ),
       ),
     );

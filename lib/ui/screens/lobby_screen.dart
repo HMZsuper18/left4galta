@@ -279,7 +279,7 @@ class _SeatsCard extends StatelessWidget {
                 ? (controller.startError.isNotEmpty
                     ? controller.startError
                     : controller.soloScaled
-                        ? 'مباراة فردية — الزومبي اتقللوا عشان تلعب لوحدك'
+                        ? 'صعوبة معدّلة للاعب واحد'
                         : room.message.isEmpty
                             ? 'كل اللاعبين جاهزين'
                             : room.message)
@@ -393,7 +393,7 @@ class _Sidebar extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-          Text('إعداد المباراة', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 18)),
+          Text('تفاصيل المباراة', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontSize: 18)),
           const SizedBox(height: 8),
           if (controller.isHost) ...[
             DropdownButtonFormField<GameMode>(

@@ -46,25 +46,13 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: GameButton(
-                      label: 'حفظ',
-                      icon: Icons.check_rounded,
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: GameButton(
-                      label: 'افتراضي',
-                      style: GameButtonStyle.ghost,
-                      icon: Icons.restart_alt_rounded,
-                      onPressed: settings.reset,
-                    ),
-                  ),
-                ],
+              // Every change is saved as it moves, so there is no "save" button
+              // to press; only the reset is a real action.
+              GameButton(
+                label: 'استعادة الافتراضي',
+                style: GameButtonStyle.ghost,
+                icon: Icons.restart_alt_rounded,
+                onPressed: settings.reset,
               ),
             ],
           ),
@@ -225,7 +213,7 @@ class _SliderRow extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: 100,
+            width: 112,
             child: Text(
               label,
               maxLines: 1,

@@ -10,6 +10,8 @@ class HelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // On a 640x360 phone all three steps and the pinned button must fit.
+    final compact = MediaQuery.sizeOf(context).height < 430;
     const steps = [
       (Icons.add_rounded, '١ — أنشئ غرفة', 'اختر النمط وافتح الغرفة من جهازك.'),
       (Icons.qr_code_2_rounded, '٢ — شارك الكود', 'اللاعب التاني يكتب الكود أو يمسح QR.'),
@@ -43,29 +45,32 @@ class HelpScreen extends StatelessWidget {
                     children: [
                       for (final step in steps) ...[
                         PanelCard(
+                          padding: compact
+                              ? const EdgeInsets.symmetric(horizontal: 10, vertical: 6)
+                              : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                           child: Row(
                             children: [
                               Container(
-                                width: 54,
-                                height: 54,
+                                width: compact ? 40 : 54,
+                                height: compact ? 40 : 54,
                                 decoration: BoxDecoration(
                                   color: AppColors.orange,
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(compact ? 12 : 16),
                                 ),
-                                child: Icon(step.$1, color: AppColors.cream, size: 30),
+                                child: Icon(step.$1, color: AppColors.ink, size: compact ? 24 : 30),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(step.$2, style: Theme.of(context).textTheme.titleLarge),
+                                    Text(step.$2, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: compact ? 15 : null)),
                                     const SizedBox(height: 2),
                                     Text(
                                       step.$3,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontFamily: 'Cairo',
-                                        fontSize: 14,
+                                        fontSize: compact ? 12 : 14,
                                         color: AppColors.mutedOnCard,
                                       ),
                                     ),
@@ -75,7 +80,7 @@ class HelpScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 10),
+                        SizedBox(height: compact ? 6 : 10),
                       ],
                     ],
                   ),

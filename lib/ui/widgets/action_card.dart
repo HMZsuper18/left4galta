@@ -43,7 +43,7 @@ class ActionCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(compact ? 12 : 16),
                   border: Border.all(color: AppColors.border, width: 2),
                 ),
-                child: Icon(icon, color: AppColors.cream, size: compact ? 22 : 28),
+                child: Icon(icon, color: accent == AppColors.orange || accent == AppColors.yellow ? AppColors.ink : AppColors.cream, size: compact ? 22 : 28),
               ),
               const SizedBox(width: 12),
               Expanded(

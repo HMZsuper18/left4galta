@@ -68,8 +68,8 @@ class SettingsStore extends ChangeNotifier {
     joystickOpacity = .72;
     await _prefs.setDouble('master', masterVolume);
     await _prefs.setDouble('sfx', sfxVolume);
-    await _prefs.setBool('muted', this.muted);
-    AudioService.instance.configure(master: masterVolume, sfx: sfxVolume, muted: this.muted);
+    await _prefs.setBool('muted', muted);
+    AudioService.instance.configure(master: masterVolume, sfx: sfxVolume, muted: muted);
     await _prefs.setDouble('aim', aimSensitivity);
     await _prefs.setDouble('joy_size', joystickScale);
     await _prefs.setDouble('joy_alpha', joystickOpacity);
