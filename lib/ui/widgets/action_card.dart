@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
+import 'game_glyph.dart';
 import 'panel_card.dart';
 
 class ActionCard extends StatelessWidget {
   const ActionCard({
     super.key,
     required this.title,
-    required this.subtitle,
-    required this.icon,
+    this.subtitle,
+    this.icon,
+    this.glyph,
     required this.onTap,
     this.accent = AppColors.orange,
     this.height = 92,
   });
 
   final String title;
-  final String subtitle;
-  final IconData icon;
+  final String? subtitle;
+  final IconData? icon;
+  final GameGlyphType? glyph;
   final VoidCallback onTap;
   final Color accent;
   final double height;
@@ -43,7 +46,16 @@ class ActionCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(compact ? 12 : 16),
                   border: Border.all(color: AppColors.border, width: 2),
                 ),
-                child: Icon(icon, color: accent == AppColors.orange || accent == AppColors.yellow ? AppColors.ink : AppColors.cream, size: compact ? 22 : 28),
+                child: Center(
+                  child: glyph != null
+                      ? GameGlyph(
+                          glyph!,
+                          color: accent == AppColors.orange || accent == AppColors.yellow ? AppColors.ink : AppColors.cream,
+                          size: compact ? 22 : 27,
+                          strokeWidth: 1.9,
+                        )
+                      : Icon(icon, color: accent == AppColors.orange || accent == AppColors.yellow ? AppColors.ink : AppColors.cream, size: compact ? 22 : 28),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -62,21 +74,21 @@ class ActionCard extends StatelessWidget {
                         color: AppColors.cream,
                       ),
                     ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontWeight: FontWeight.w600,
-                        fontSize: compact ? 11 : 12,
-                        color: AppColors.mutedOnCard,
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Cairo',
+                          fontWeight: FontWeight.w600,
+                          fontSize: compact ? 11 : 12,
+                          color: AppColors.mutedOnCard,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AppColors.mutedOnCard),
             ],
           ),
         ),

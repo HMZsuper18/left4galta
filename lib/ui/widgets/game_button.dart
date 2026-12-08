@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../../services/audio_service.dart';
 import '../../theme/app_theme.dart';
+import 'game_glyph.dart';
 
 enum GameButtonStyle { primary, secondary, ghost, danger, yellow }
 
@@ -11,6 +12,7 @@ class GameButton extends StatelessWidget {
     required this.label,
     this.onPressed,
     this.icon,
+    this.glyph,
     this.style = GameButtonStyle.primary,
     this.height = 58,
     this.expand = true,
@@ -20,6 +22,7 @@ class GameButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+  final GameGlyphType? glyph;
   final GameButtonStyle style;
   final double height;
   final bool expand;
@@ -68,7 +71,15 @@ class GameButton extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (icon != null) ...[
+                  if (glyph != null) ...[
+                    GameGlyph(
+                      glyph!,
+                      color: enabled ? fg : AppColors.disabledText,
+                      size: fontSize + 8,
+                      strokeWidth: 1.9,
+                    ),
+                    const SizedBox(width: 10),
+                  ] else if (icon != null) ...[
                     Icon(icon, color: enabled ? fg : AppColors.disabledText, size: fontSize + 8),
                     const SizedBox(width: 10),
                   ],

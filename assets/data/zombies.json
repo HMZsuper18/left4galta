@@ -10,11 +10,11 @@
     "attack_cooldown": 1.2,
     "radius": 24.0,
     "scale_mul": 1.15,
-    "texture": "zombie.png",
+    "texture": "zombie_armored.png",
     "tint": [
-      140,
-      153,
-      173,
+      255,
+      255,
+      255,
       255
     ],
     "behavior": "armored.gd"
@@ -30,11 +30,11 @@
     "attack_cooldown": 0.8,
     "radius": 18.0,
     "scale_mul": 0.95,
-    "texture": "zombie.png",
+    "texture": "zombie_screamer.png",
     "tint": [
-      230,
-      217,
-      242,
+      255,
+      255,
+      255,
       255
     ],
     "behavior": "banshee.gd"
@@ -50,11 +50,11 @@
     "attack_cooldown": 1.4,
     "radius": 34.0,
     "scale_mul": 1.55,
-    "texture": "zombie.png",
+    "texture": "zombie_brute.png",
     "tint": [
-      140,
-      97,
-      64,
+      255,
+      255,
+      255,
       255
     ],
     "behavior": "brute.gd"
@@ -70,11 +70,11 @@
     "attack_cooldown": 1.2,
     "radius": 25.0,
     "scale_mul": 1.2,
-    "texture": "zombie.png",
+    "texture": "zombie_brute.png",
     "tint": [
-      166,
-      51,
-      51,
+      255,
+      186,
+      174,
       255
     ],
     "behavior": "charger.gd"
@@ -90,11 +90,11 @@
     "attack_cooldown": 1.0,
     "radius": 23.0,
     "scale_mul": 1.05,
-    "texture": "zombie.png",
+    "texture": "zombie_spitter.png",
     "tint": [
       255,
-      140,
-      51,
+      208,
+      158,
       255
     ],
     "behavior": "exploder.gd"
@@ -110,11 +110,11 @@
     "attack_cooldown": 1.4,
     "radius": 30.0,
     "scale_mul": 1.35,
-    "texture": "zombie.png",
+    "texture": "zombie_spitter.png",
     "tint": [
-      191,
-      217,
-      64,
+      218,
+      255,
+      174,
       255
     ],
     "behavior": "gasbag.gd"
@@ -130,11 +130,11 @@
     "attack_cooldown": 1.0,
     "radius": 20.0,
     "scale_mul": 0.95,
-    "texture": "zombie.png",
+    "texture": "zombie_screamer.png",
     "tint": [
       255,
-      140,
-      191,
+      208,
+      226,
       255
     ],
     "behavior": "hugger.gd"
@@ -150,11 +150,11 @@
     "attack_cooldown": 1.0,
     "radius": 20.0,
     "scale_mul": 0.95,
-    "texture": "zombie.png",
+    "texture": "zombie_runner.png",
     "tint": [
       255,
-      115,
-      89,
+      214,
+      190,
       255
     ],
     "behavior": "leaper.gd"
@@ -170,11 +170,11 @@
     "attack_cooldown": 1.0,
     "radius": 22.0,
     "scale_mul": 1.0,
-    "texture": "zombie.png",
+    "texture": "zombie_normal.png",
     "tint": [
-      158,
-      199,
-      140,
+      255,
+      255,
+      255,
       255
     ],
     "behavior": "normal.gd"
@@ -190,11 +190,11 @@
     "attack_cooldown": 1.0,
     "radius": 21.0,
     "scale_mul": 1.0,
-    "texture": "zombie.png",
+    "texture": "zombie_screamer.png",
     "tint": [
-      166,
-      89,
-      230,
+      218,
+      192,
+      255,
       255
     ],
     "behavior": "reviver.gd"
@@ -210,11 +210,11 @@
     "attack_cooldown": 0.7,
     "radius": 18.0,
     "scale_mul": 0.9,
-    "texture": "zombie.png",
+    "texture": "zombie_runner.png",
     "tint": [
-      140,
-      242,
-      140,
+      255,
+      255,
+      255,
       255
     ],
     "behavior": "runner.gd"
@@ -230,11 +230,11 @@
     "attack_cooldown": 1.2,
     "radius": 17.0,
     "scale_mul": 0.9,
-    "texture": "zombie.png",
+    "texture": "zombie_screamer.png",
     "tint": [
       255,
-      115,
-      230,
+      216,
+      250,
       255
     ],
     "behavior": "screamer.gd"
@@ -250,11 +250,11 @@
     "attack_cooldown": 1.0,
     "radius": 21.0,
     "scale_mul": 1.0,
-    "texture": "zombie.png",
+    "texture": "zombie_spitter.png",
     "tint": [
-      140,
       255,
-      102,
+      255,
+      255,
       255
     ],
     "behavior": "spitter.gd"
@@ -270,10 +270,10 @@
     "attack_cooldown": 1.0,
     "radius": 24.0,
     "scale_mul": 1.1,
-    "texture": "zombie.png",
+    "texture": "zombie_spitter.png",
     "tint": [
-      102,
-      166,
+      190,
+      220,
       255,
       255
     ],
@@ -290,11 +290,11 @@
     "attack_cooldown": 1.8,
     "radius": 60.0,
     "scale_mul": 2.6,
-    "texture": "zombie.png",
+    "texture": "zombie_boss.png",
     "tint": [
-      89,
-      76,
-      76,
+      255,
+      255,
+      255,
       255
     ],
     "behavior": "titan.gd"
@@ -310,11 +310,11 @@
     "attack_cooldown": 1.6,
     "radius": 48.0,
     "scale_mul": 2.4,
-    "texture": "zombie.png",
+    "texture": "zombie_boss.png",
     "tint": [
       255,
-      196,
-      64,
+      236,
+      178,
       255
     ],
     "behavior": "titan.gd"

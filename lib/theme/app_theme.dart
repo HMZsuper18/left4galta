@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
 class AppTheme {
-  static const radiusSm = 12.0;
-  static const radiusMd = 18.0;
-  static const radiusLg = 26.0;
+  static const radiusSm = 10.0;
+  static const radiusMd = 14.0;
+  static const radiusLg = 20.0;
   static const radiusPill = 999.0;
-  static const borderWidth = 2.0;
-  static const borderWidthSelected = 3.0;
+  static const borderWidth = 1.0;
+  static const borderWidthSelected = 2.0;
 
   static ThemeData get dark {
     final scheme = ColorScheme.fromSeed(

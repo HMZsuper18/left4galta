@@ -22,7 +22,7 @@ class ArenaGame extends FlameGame {
   Sprite? _floor;
   Sprite? _wall;
   final Map<String, Sprite> _playerSprites = {};
-  Sprite? _zombieSprite;
+  final Map<String, Sprite> _zombieSprites = {};
   final Map<String, Sprite> _weaponSprites = {};
 
   @override
@@ -33,7 +33,9 @@ class ArenaGame extends FlameGame {
     images.prefix = 'assets/';
     _floor = await _sprite('sprites/tiles/floor_grass.png');
     _wall = await _sprite('sprites/tiles/wall_dark.png');
-    _zombieSprite = await _sprite('sprites/characters/zombie.png');
+    for (final texture in GameData.instance.zombies.values.map((z) => z.texture).toSet()) {
+      _zombieSprites[texture] = await _sprite('sprites/characters/$texture');
+    }
     for (final name in ['player_soldier', 'player_survivor', 'player_woman', 'player_blue']) {
       _playerSprites[name] = await _sprite('sprites/characters/$name.png');
     }
@@ -82,8 +84,9 @@ class ArenaGame extends FlameGame {
       var view = _zombies[zombie.zid];
       if (view == null) {
         final data = GameData.instance.zombies[zombie.dataId];
-        if (data == null || _zombieSprite == null) continue;
-        view = _ZombieView(zombie, _zombieSprite!, data);
+        if (data == null || _zombieSprites.isEmpty) continue;
+        final sprite = _zombieSprites[data.texture] ?? _zombieSprites.values.first;
+        view = _ZombieView(zombie, sprite, data);
         _zombies[zombie.zid] = view;
         world.add(view);
       }
@@ -210,17 +213,11 @@ class _PlayerView extends PositionComponent {
       Rect.fromCenter(center: Offset(size.x / 2, size.y / 2 + 12), width: 50, height: 20),
       ui.Paint()..color = const Color(0x55000000),
     );
-    canvas.drawCircle(Offset(size.x / 2, size.y / 2), 28, ui.Paint()..color = team.withValues(alpha: .13));
-    if (!isLocal) {
-      canvas.drawCircle(
-        Offset(size.x / 2, size.y / 2),
-        28,
-        ui.Paint()
-          ..color = team.withValues(alpha: .7)
-          ..style = ui.PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
-    }
+    canvas.drawCircle(
+      Offset(size.x / 2, size.y / 2 + 13),
+      3.2,
+      ui.Paint()..color = team.withValues(alpha: .9),
+    );
     final paint = ui.Paint()..filterQuality = ui.FilterQuality.medium;
     if (player.downed || player.dead) {
       paint.colorFilter = const ColorFilter.mode(Color(0xFF6B6B6B), BlendMode.modulate);
@@ -235,16 +232,6 @@ class _PlayerView extends PositionComponent {
       paint,
     );
     canvas.restore();
-    if (isLocal) {
-      canvas.drawCircle(
-        Offset(size.x / 2, size.y / 2),
-        30,
-        ui.Paint()
-          ..color = const Color(0x88FFF3D8)
-          ..style = ui.PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
-    }
     if (player.huggedBy >= 0) {
       canvas.drawCircle(Offset(size.x / 2, size.y / 2), 34, ui.Paint()..color = const Color(0x44FF3B3B));
     }
@@ -351,22 +338,15 @@ class _PickupView extends PositionComponent {
       ui.Paint()..color = const Color(0x55000000),
     );
     if (inRange) {
-      canvas.drawCircle(Offset.zero, 26, ui.Paint()..color = const Color(0x33F2C94C));
-      canvas.drawCircle(
-        Offset.zero,
-        27,
-        ui.Paint()
-          ..color = const Color(0xCCF2C94C)
-          ..style = ui.PaintingStyle.stroke
-          ..strokeWidth = 2,
-      );
+      // A small marker on the item, not a big ring around the player's feet.
+      canvas.drawCircle(Offset.zero, 17, ui.Paint()..color = const Color(0x22F2C94C));
       final chevron = ui.Paint()
         ..color = const Color(0xCCFFF3D8)
         ..style = ui.PaintingStyle.stroke
         ..strokeWidth = 3
         ..strokeCap = ui.StrokeCap.round;
-      canvas.drawLine(const Offset(-7, -38), const Offset(0, -46), chevron);
-      canvas.drawLine(const Offset(0, -46), const Offset(7, -38), chevron);
+      canvas.drawLine(const Offset(-7, -32), const Offset(0, -40), chevron);
+      canvas.drawLine(const Offset(0, -40), const Offset(7, -32), chevron);
     }
     if (pickup.kind == 'supply') {
       final rect = Rect.fromCenter(center: Offset.zero, width: 42, height: 34);
@@ -375,9 +355,9 @@ class _PickupView extends PositionComponent {
       canvas.drawRRect(
         rrect,
         ui.Paint()
-          ..color = const Color(0xFFFFD54A)
+          ..color = inRange ? const Color(0xFFFFD54A) : const Color(0xFF8B6A32)
           ..style = ui.PaintingStyle.stroke
-          ..strokeWidth = 2,
+          ..strokeWidth = inRange ? 3 : 2,
       );
       final cross = ui.Paint()
         ..color = const Color(0xFFFFF8E8)

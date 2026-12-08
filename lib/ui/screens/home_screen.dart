@@ -5,6 +5,7 @@ import '../../models/game_mode.dart';
 import '../../services/room_controller.dart';
 import '../../theme/app_background.dart';
 import '../../theme/app_colors.dart';
+import '../widgets/game_glyph.dart';
 import '../widgets/action_card.dart';
 import '../widgets/panel_card.dart';
 import 'join_screen.dart';
@@ -73,18 +74,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       ActionCard(
-                        title: 'إنشاء غرفة',
-                        subtitle: 'اختر النمط وافتح غرفة جديدة',
-                        icon: Icons.add_rounded,
+                        title: 'غرفة جديدة',
+                        glyph: GameGlyphType.plus,
                         accent: AppColors.orange,
                         height: cardHeight,
                         onTap: _starting ? () {} : _pickMode,
                       ),
                       SizedBox(height: gap),
                       ActionCard(
-                        title: 'الانضمام لغرفة',
-                        subtitle: 'كود أو QR أو عنوان IP',
-                        icon: Icons.login_rounded,
+                        title: 'انضمام',
+                        glyph: GameGlyphType.join,
                         accent: AppColors.blue,
                         height: cardHeight,
                         onTap: () => Navigator.of(context).push(
@@ -93,9 +92,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       SizedBox(height: gap),
                       ActionCard(
-                        title: 'الإعدادات',
-                        subtitle: 'الصوت والحساسية والتحكم',
-                        icon: Icons.settings_rounded,
+                        title: 'إعدادات',
+                        glyph: GameGlyphType.settings,
                         accent: AppColors.teal,
                         height: cardHeight,
                         onTap: () => Navigator.of(context).push(

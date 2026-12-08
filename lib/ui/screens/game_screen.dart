@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import 'package:collection/collection.dart';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -18,6 +20,7 @@ import '../../services/room_controller.dart';
 import '../../services/settings_store.dart';
 import '../../theme/app_colors.dart';
 import '../widgets/game_button.dart';
+import '../widgets/game_glyph.dart';
 import '../widgets/panel_card.dart';
 import 'home_screen.dart';
 import 'lobby_screen.dart';
@@ -57,6 +60,7 @@ class _GameScreenState extends State<GameScreen> {
   bool _devPendingSet = false;
   bool _connectionLost = false;
   bool _autoPaused = false;
+  bool _leaving = false;
 
   @override
   void initState() {
@@ -240,8 +244,9 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _onReturnToLobby() {
-    if (!mounted) return;
-    _session.stop();
+    if (!mounted || _leaving) return;
+    _leaving = true;
+    unawaited(_session.stop());
     Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const LobbyScreen()));
   }
 
@@ -257,19 +262,23 @@ class _GameScreenState extends State<GameScreen> {
     _session.setPaused(false);
   }
 
-  Future<void> _leaveToMenu() async {
-    _session.stop();
-    await _controller?.leave();
-    if (!mounted) return;
+  void _leaveToMenu() {
+    if (!mounted || _leaving) return;
+    _leaving = true;
+    final controller = _controller;
+    // Tear the match down after the route changes. Waiting for socket closes
+    // here made the pause button feel unresponsive for seconds.
+    unawaited(_session.stop());
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const HomeScreen()),
       (_) => false,
     );
+    if (controller != null) unawaited(controller.leave());
   }
 
   void _returnToLobby() {
     if (widget.isHost) {
-      _session.stop();
+      unawaited(_session.stop());
       _controller?.hostReturnToLobby();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -307,7 +316,7 @@ class _GameScreenState extends State<GameScreen> {
                 if (!widget.isHost && state.hostPaused && !state.ended) const _HostPausedBanner(),
                 if (state.hasBoss)
                   Positioned(
-                    bottom: 36,
+                    bottom: 58,
                     left: 0,
                     right: 0,
                     child: Center(child: _BossBar(state: state)),
@@ -357,48 +366,34 @@ class _Hud extends StatelessWidget {
     final players = state.players.values.toList()..sort((a, b) => a.id.compareTo(b.id));
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
         child: LayoutBuilder(builder: (context, constraints) {
-          final showObjective = constraints.maxWidth >= 520;
+          final compact = constraints.maxHeight < 420;
           return Stack(
             children: [
+              if (players.length > 1)
+                Positioned(left: 0, top: 2, child: _TeamBars(state: state, players: players)),
               Positioned(
                 left: 0,
-                top: 0,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _glass(_healthRow(local)),
-                    const SizedBox(height: 6),
-                    _glass(_ammoRow(weapon, local)),
-                  ],
-                ),
+                right: 0,
+                top: 1,
+                child: Center(child: _ObjectiveChip(state: state)),
               ),
-              if (showObjective)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  child: Center(child: _glass(_objectiveRow(state))),
-                ),
               Positioned(
                 right: 0,
                 top: 0,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (players.length > 1) ...[
-                      _teamPips(state, players),
-                      const SizedBox(width: 8),
-                    ],
-                    _ActionButton(
-                      radius: 21,
-                      onDown: onPause,
-                      onUp: () {},
-                      child: const _PauseGlyph(),
-                    ),
-                  ],
+                child: _ActionButton(
+                  radius: compact ? 21 : 23,
+                  onDown: onPause,
+                  onUp: () {},
+                  child: GameGlyph(GameGlyphType.pause, size: compact ? 19 : 21),
                 ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: compact ? 6 : 10,
+                child: Center(child: _Vitals(local: local, weapon: weapon)),
               ),
             ],
           );
@@ -406,80 +401,15 @@ class _Hud extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _glass(Widget child) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0x73061E26),
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: const Color(0x22FFFFFF), width: 1),
-      ),
-      child: child,
-    );
-  }
+class _ObjectiveChip extends StatelessWidget {
+  const _ObjectiveChip({required this.state});
 
-  Widget _healthRow(PlayerState? local) {
-    final hp = (local?.hp ?? 0).clamp(0, local?.maxHp ?? 100).toDouble();
-    final maxHp = (local?.maxHp ?? 100).toDouble();
-    final frac = maxHp <= 0 ? 0.0 : (hp / maxHp).clamp(0.0, 1.0);
-    final low = frac < .3;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const _CrossGlyph(),
-        const SizedBox(width: 7),
-        SizedBox(
-          width: 96,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: Stack(
-              children: [
-                Container(height: 8, color: const Color(0x66340000)),
-                FractionallySizedBox(
-                  widthFactor: frac,
-                  child: Container(
-                    height: 8,
-                    color: low ? AppColors.dangerFill : AppColors.red,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 7),
-        Text(
-          '${hp.round()}',
-          style: TextStyle(
-            fontFamily: 'Cairo',
-            fontWeight: FontWeight.w900,
-            fontSize: 13,
-            color: low ? AppColors.dangerText : AppColors.cream,
-          ),
-        ),
-      ],
-    );
-  }
+  final MatchState state;
 
-  Widget _ammoRow(WeaponData? weapon, PlayerState? local) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const _GunGlyph(),
-        const SizedBox(width: 7),
-        Text(
-          '${local?.ammo ?? 0}',
-          style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w900, fontSize: 14, color: AppColors.cream),
-        ),
-        Text(
-          ' / ${local?.spare ?? 0}',
-          style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700, fontSize: 11, color: AppColors.mutedOnCard),
-        ),
-      ],
-    );
-  }
-
-  Widget _objectiveRow(MatchState state) {
+  @override
+  Widget build(BuildContext context) {
     final label = switch (state.objectiveType) {
       'kill' => 'قتل',
       'collect' => 'جمع',
@@ -489,205 +419,214 @@ class _Hud extends StatelessWidget {
       'escape' => 'هروب',
       _ => state.isStoryLevel ? 'المرحلة ${state.levelIndex}' : 'مباراة',
     };
-    final progress = state.objectiveTarget > 0 ? '${state.objectiveProgress} / ${state.objectiveTarget}' : '';
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Transform.rotate(
-          angle: 0.785,
-          child: Container(width: 8, height: 8, color: AppColors.orange),
-        ),
-        const SizedBox(width: 8),
-        Text(label, style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.cream)),
-        if (progress.isNotEmpty) ...[
-          const SizedBox(width: 8),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Text(progress, style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700, fontSize: 12, color: AppColors.mutedOnCard)),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _teamPips(MatchState state, List<PlayerState> players) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final player in players) ...[
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 5,
-                height: 20,
-                decoration: BoxDecoration(
-                  color: const Color(0x55340000),
-                  borderRadius: BorderRadius.circular(3),
-                ),
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: FractionallySizedBox(
-                    heightFactor: (player.hp / player.maxHp).clamp(0.0, 1.0),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: player.dead || player.downed ? AppColors.muted : AppColors.green,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Container(
-                width: 5,
-                height: 2,
-                color: player.id == state.localId ? AppColors.cream : const Color(0x33FFFFFF),
-              ),
-            ],
-          ),
-          const SizedBox(width: 4),
-        ],
-      ],
-    );
-  }
-}
-
-class _CrossGlyph extends StatelessWidget {
-  const _CrossGlyph();
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 14,
-      height: 14,
-      child: Stack(
-        alignment: Alignment.center,
+    final progress = state.objectiveTarget > 0 ? '${state.objectiveProgress}/${state.objectiveTarget}' : '';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.hudScrim,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: AppColors.hairline, width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 3,
-            height: 12,
-            decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(2)),
+          const GameGlyph(GameGlyphType.target, size: 13, color: AppColors.orange),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              fontFamily: 'Cairo',
+              fontWeight: FontWeight.w900,
+              fontSize: 12,
+              color: AppColors.cream,
+            ),
           ),
-          Container(
-            width: 12,
-            height: 3,
-            decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(2)),
-          ),
+          if (progress.isNotEmpty) ...[
+            const SizedBox(width: 7),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                progress,
+                style: const TextStyle(
+                  fontFamily: 'Cairo',
+                  fontWeight: FontWeight.w800,
+                  fontSize: 11,
+                  color: AppColors.mutedOnCard,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _GunGlyph extends StatelessWidget {
-  const _GunGlyph();
+class _Vitals extends StatelessWidget {
+  const _Vitals({required this.local, required this.weapon});
+
+  final PlayerState? local;
+  final WeaponData? weapon;
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(size: const Size(28, 18), painter: _GunPainter());
-  }
-}
-
-class _GunPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = AppColors.cream;
-    final w = size.width;
-    final h = size.height;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Rect.fromLTWH(2, h * .28, w - 6, h * .3), const Radius.circular(1.5)),
-      paint,
+    final hp = (local?.hp ?? 0).clamp(0, local?.maxHp ?? 100).toDouble();
+    final maxHp = (local?.maxHp ?? 100).toDouble();
+    final frac = maxHp <= 0 ? 0.0 : (hp / maxHp).clamp(0.0, 1.0);
+    final low = frac < .3;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _VitalPill(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GameGlyph(
+                GameGlyphType.cross,
+                size: 15,
+                color: low ? AppColors.dangerText : AppColors.mint,
+                strokeWidth: 2.4,
+              ),
+              const SizedBox(width: 6),
+              _HealthBar(frac: frac, low: low),
+              const SizedBox(width: 7),
+              Text(
+                '${hp.round()}',
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  fontWeight: FontWeight.w900,
+                  fontSize: 14,
+                  color: low ? AppColors.dangerText : AppColors.cream,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        _VitalPill(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const GameGlyph(GameGlyphType.bullet, size: 13, color: AppColors.orange),
+              const SizedBox(width: 6),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '${local?.ammo ?? 0}',
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontWeight: FontWeight.w900,
+                          fontSize: 14,
+                          color: AppColors.cream,
+                        ),
+                      ),
+                      TextSpan(
+                        text: ' / ${local?.spare ?? 0}',
+                        style: const TextStyle(
+                          fontFamily: 'Cairo',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11,
+                          color: AppColors.mutedOnCard,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
-    canvas.drawRect(Rect.fromLTWH(0, h * .34, 4, h * .22), paint);
-    final grip = Path()
-      ..moveTo(w * .5, h * .52)
-      ..lineTo(w * .66, h * .52)
-      ..lineTo(w * .58, h * .95)
-      ..lineTo(w * .43, h * .9)
-      ..close();
-    canvas.drawPath(grip, paint);
-    canvas.drawRect(Rect.fromLTWH(w * .34, h * .52, w * .12, h * .3), paint);
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class _PauseGlyph extends StatelessWidget {
-  const _PauseGlyph();
+class _VitalPill extends StatelessWidget {
+  const _VitalPill({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.hudScrim,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.hairline, width: 1),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _HealthBar extends StatelessWidget {
+  const _HealthBar({required this.frac, required this.low});
+
+  final double frac;
+  final bool low;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 86,
+      height: 7,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: Stack(
+          children: [
+            Container(color: const Color(0x66240000)),
+            FractionallySizedBox(
+              widthFactor: frac,
+              child: Container(color: low ? AppColors.red : AppColors.green),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TeamBars extends StatelessWidget {
+  const _TeamBars({required this.state, required this.players});
+
+  final MatchState state;
+  final List<PlayerState> players;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 4, height: 15, color: AppColors.cream),
-        const SizedBox(width: 4),
-        Container(width: 4, height: 15, color: AppColors.cream),
+        for (final player in players) ...[
+          Container(
+            width: 4,
+            height: 17,
+            decoration: BoxDecoration(
+              color: const Color(0x66240000),
+              borderRadius: BorderRadius.circular(2),
+            ),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: FractionallySizedBox(
+                heightFactor: (player.hp / player.maxHp).clamp(0.0, 1.0),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: player.dead || player.downed ? AppColors.muted : AppColors.green,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+        ],
       ],
     );
   }
-}
-
-class _ReloadGlyph extends StatelessWidget {
-  const _ReloadGlyph();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(size: const Size(24, 24), painter: _ReloadPainter());
-  }
-}
-
-class _ReloadPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.cream
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4
-      ..strokeCap = StrokeCap.round;
-    final rect = Rect.fromCircle(center: size.center(Offset.zero), radius: 8);
-    canvas.drawArc(rect, -1.9, 4.5, false, paint);
-    final head = Path()
-      ..moveTo(size.width - 2.5, 4)
-      ..lineTo(size.width - 8.5, 4)
-      ..lineTo(size.width - 5.5, 9.5);
-    canvas.drawPath(head, Paint()..color = AppColors.cream);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class _TakeGlyph extends StatelessWidget {
-  const _TakeGlyph();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(size: const Size(24, 24), painter: _TakePainter());
-  }
-}
-
-class _TakePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.cream
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round;
-    final c = size.center(Offset.zero);
-    // palm
-    canvas.drawArc(Rect.fromCenter(center: c.translate(0, 2), width: 15, height: 12), 0, 3.14, false, paint);
-    // fingers
-    for (final dx in [-4.0, 0.0, 4.0]) {
-      canvas.drawLine(c.translate(dx, -2), c.translate(dx, -8), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _Controls extends StatefulWidget {
@@ -708,18 +647,9 @@ class _StickTouch {
 }
 
 class _ControlsState extends State<_Controls> {
-  static const double _inputRadius = 54;
-  static const double _visual = 120;
-  static const double _travel = 34;
-
   final Map<int, _StickTouch> _touches = {};
   bool _firing = false;
   Timer? _fireTimer;
-
-  @override
-  void initState() {
-    super.initState();
-  }
 
   @override
   void dispose() {
@@ -730,13 +660,25 @@ class _ControlsState extends State<_Controls> {
     super.dispose();
   }
 
+  double _visualFor(Size size) => size.shortestSide < 420 ? 128 : 156;
+  double _inputFor(Size size) => _visualFor(size) * .44;
+
+  Offset _anchorFor(Size size, bool left, double visual) {
+    final inset = size.shortestSide < 420 ? 12.0 : 18.0;
+    return Offset(
+      left ? inset + visual / 2 : size.width - inset - visual / 2,
+      size.height - inset - visual / 2,
+    );
+  }
+
   void _sync() {
     final settings = context.read<SettingsStore>();
     final role = widget.session.localRole;
+    final input = _inputFor(MediaQuery.sizeOf(context));
     var move = Offset.zero;
     var aim = Offset.zero;
     for (final touch in _touches.values) {
-      var v = touch.current / _inputRadius;
+      var v = touch.current / input;
       if (v.distance > 1) v = v / v.distance;
       if (v.distance < .12) v = Offset.zero;
       if (touch.left) {
@@ -773,6 +715,7 @@ class _ControlsState extends State<_Controls> {
         } else {
           widget.session.setShootHeld(false);
         }
+        if (mounted) setState(() {});
       }
     }
   }
@@ -784,15 +727,17 @@ class _ControlsState extends State<_Controls> {
     final allowed = left ? (role == 'full' || role == 'mover') : (role == 'full' || role == 'gunner');
     if (!allowed) return;
     if (_touches.values.any((t) => t.left == left)) return;
-    setState(() => _touches[e.pointer] = _StickTouch(e.pointer, e.position, left));
+    final visual = _visualFor(size);
+    setState(() => _touches[e.pointer] = _StickTouch(e.pointer, _anchorFor(size, left, visual), left));
     _sync();
   }
 
   void _move(PointerMoveEvent e) {
     final touch = _touches[e.pointer];
     if (touch == null) return;
+    final input = _inputFor(MediaQuery.sizeOf(context));
     var delta = e.position - touch.origin;
-    if (delta.distance > _inputRadius) delta = delta / delta.distance * _inputRadius;
+    if (delta.distance > input) delta = delta / delta.distance * input;
     touch.current = delta;
     setState(() {});
     _sync();
@@ -804,39 +749,99 @@ class _ControlsState extends State<_Controls> {
     _sync();
   }
 
-  Widget _stick(_StickTouch touch, SettingsStore settings) {
-    final value = touch.current.distance > _inputRadius
-        ? touch.current / touch.current.distance
-        : touch.current / _inputRadius;
-    final alpha = (settings.joystickOpacity * .55).clamp(.12, .6);
-    const color = AppColors.cream;
-    final knob = _visual * .38;
+  Widget _stick({
+    required _StickTouch? touch,
+    required bool left,
+    required Offset origin,
+    required SettingsStore settings,
+    required double visual,
+    required bool enabled,
+  }) {
+    final input = _inputFor(MediaQuery.sizeOf(context));
+    final current = touch?.current ?? Offset.zero;
+    final value = current.distance > input ? current / current.distance : current / input;
+    final active = touch != null && current.distance > 3;
+    final baseAlpha = ((settings.joystickOpacity * .72).clamp(.18, .82) * (active ? 1.0 : .82)).clamp(.14, .82);
+    final accent = left ? AppColors.mint : AppColors.orange;
+    final knob = visual * .43;
+    final travel = visual * .33;
+    final firing = !left && _firing;
+    if (!enabled) return const SizedBox.shrink();
     return Positioned(
-      left: touch.origin.dx - _visual / 2,
-      top: touch.origin.dy - _visual / 2,
+      left: origin.dx - visual / 2,
+      top: origin.dy - visual / 2,
       child: IgnorePointer(
         child: SizedBox(
-          width: _visual,
-          height: _visual,
+          width: visual,
+          height: visual,
           child: Stack(
+            alignment: Alignment.center,
             children: [
               Container(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.tealDark.withValues(alpha: alpha * .55),
-                  border: Border.all(color: color.withValues(alpha: alpha * .7), width: 1.2),
+                  color: AppColors.ink.withValues(alpha: baseAlpha * .58),
+                  border: Border.all(
+                    color: AppColors.cream.withValues(alpha: baseAlpha * .55),
+                    width: 1.5,
+                  ),
                 ),
               ),
+              Container(
+                width: visual * .6,
+                height: visual * .6,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withValues(alpha: baseAlpha * .13), width: 1),
+                ),
+              ),
+              if (firing)
+                Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.orange.withValues(alpha: .92),
+                      width: 2.6,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.orange.withValues(alpha: .3),
+                        blurRadius: 16,
+                        spreadRadius: 2,
+                      ),
+                    ],
+                  ),
+                ),
               Positioned(
-                left: (_visual - knob) / 2 + value.dx * _travel,
-                top: (_visual - knob) / 2 + value.dy * _travel,
+                left: (visual - knob) / 2 + value.dx * travel,
+                top: (visual - knob) / 2 + value.dy * travel,
                 child: Container(
                   width: knob,
                   height: knob,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: color.withValues(alpha: (alpha + .2).clamp(.25, .7)),
-                    border: Border.all(color: AppColors.cream.withValues(alpha: .5), width: 2),
+                    color: const Color(0xE60A0E13),
+                    border: Border.all(
+                      color: accent.withValues(alpha: active ? .95 : .62),
+                      width: active ? 2.4 : 1.8,
+                    ),
+                    boxShadow: active
+                        ? [
+                            BoxShadow(
+                              color: accent.withValues(alpha: .26),
+                              blurRadius: 12,
+                              spreadRadius: 1,
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Center(
+                    child: GameGlyph(
+                      left ? GameGlyphType.move : GameGlyphType.target,
+                      size: knob * .52,
+                      color: AppColors.cream.withValues(alpha: active ? 1 : .78),
+                      strokeWidth: 1.6,
+                    ),
                   ),
                 ),
               ),
@@ -855,7 +860,14 @@ class _ControlsState extends State<_Controls> {
     final hasAim = role == 'full' || role == 'gunner';
     return LayoutBuilder(builder: (context, constraints) {
       final size = Size(constraints.maxWidth, constraints.maxHeight);
-      final topInset = MediaQuery.paddingOf(context).top + 96;
+      final visual = _visualFor(size);
+      final actionRadius = size.shortestSide < 420 ? 28.0 : 34.0;
+      final topInset = MediaQuery.paddingOf(context).top + 72;
+      final leftOrigin = _anchorFor(size, true, visual);
+      final rightOrigin = _anchorFor(size, false, visual);
+      final leftTouch = _touches.values.where((t) => t.left).firstOrNull;
+      final rightTouch = _touches.values.where((t) => !t.left).firstOrNull;
+      final inset = size.shortestSide < 420 ? 12.0 : 18.0;
       return Stack(
         children: [
           Positioned.fill(
@@ -869,27 +881,44 @@ class _ControlsState extends State<_Controls> {
               child: const SizedBox.expand(),
             ),
           ),
-          for (final touch in _touches.values) _stick(touch, settings),
+          if (hasMove)
+            _stick(
+              touch: leftTouch,
+              left: true,
+              origin: leftOrigin,
+              settings: settings,
+              visual: visual,
+              enabled: true,
+            ),
+          if (hasAim)
+            _stick(
+              touch: rightTouch,
+              left: false,
+              origin: rightOrigin,
+              settings: settings,
+              visual: visual,
+              enabled: true,
+            ),
           if (hasMove)
             Positioned(
-              left: 20,
-              bottom: 132,
+              left: inset + visual / 2 - actionRadius,
+              bottom: inset + visual + 10,
               child: _ActionButton(
-                radius: 27,
+                radius: actionRadius,
                 onDown: () => widget.session.setInteractHeld(true),
                 onUp: () => widget.session.setInteractHeld(false),
-                child: const _TakeGlyph(),
+                child: GameGlyph(GameGlyphType.hand, size: actionRadius * .92, strokeWidth: 1.6),
               ),
             ),
           if (hasAim)
             Positioned(
-              right: 20,
-              bottom: 20,
+              right: inset + visual / 2 - actionRadius,
+              bottom: inset + visual + 10,
               child: _ActionButton(
-                radius: 24,
+                radius: actionRadius,
                 onDown: widget.session.pressReload,
                 onUp: () {},
-                child: const _ReloadGlyph(),
+                child: GameGlyph(GameGlyphType.reload, size: actionRadius * .92, strokeWidth: 1.7),
               ),
             ),
         ],
@@ -898,7 +927,7 @@ class _ControlsState extends State<_Controls> {
   }
 }
 
-class _ActionButton extends StatelessWidget {
+class _ActionButton extends StatefulWidget {
   const _ActionButton({
     required this.radius,
     required this.onDown,
@@ -912,20 +941,47 @@ class _ActionButton extends StatelessWidget {
   final Widget child;
 
   @override
+  State<_ActionButton> createState() => _ActionButtonState();
+}
+
+class _ActionButtonState extends State<_ActionButton> {
+  bool _down = false;
+
+  @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTapDown: (_) => onDown(),
-      onTapUp: (_) => onUp(),
-      onTapCancel: onUp,
-      child: Container(
-        width: radius * 2,
-        height: radius * 2,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: const Color(0x30000000),
-          border: Border.all(color: const Color(0x55FFF8E8), width: 1.4),
+      onTapDown: (_) {
+        setState(() => _down = true);
+        widget.onDown();
+      },
+      onTapUp: (_) {
+        setState(() => _down = false);
+        widget.onUp();
+      },
+      onTapCancel: () {
+        setState(() => _down = false);
+        widget.onUp();
+      },
+      child: AnimatedScale(
+        scale: _down ? .9 : 1,
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
+        child: Container(
+          width: widget.radius * 2,
+          height: widget.radius * 2,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: _down ? const Color(0xCC141B22) : const Color(0x99070A0D),
+            border: Border.all(
+              color: _down ? AppColors.orange.withValues(alpha: .8) : AppColors.cream.withValues(alpha: .38),
+              width: 1.4,
+            ),
+            boxShadow: const [
+              BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 3)),
+            ],
+          ),
+          child: Center(child: widget.child),
         ),
-        child: Center(child: child),
       ),
     );
   }
@@ -953,12 +1009,12 @@ class _PauseOverlay extends StatelessWidget {
           const SizedBox(height: 4),
           const Text('خذ نفس، الزومبي بيستنوك.', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Cairo', color: AppColors.mutedOnCard)),
           const SizedBox(height: 14),
-          GameButton(label: 'استئناف', icon: Icons.play_arrow_rounded, onPressed: onResume),
+          GameButton(label: 'استئناف', glyph: GameGlyphType.play, onPressed: onResume),
           const SizedBox(height: 8),
           if (isHost)
-            GameButton(label: 'خروج للغرفة', icon: Icons.groups_rounded, style: GameButtonStyle.ghost, onPressed: onLobby),
+            GameButton(label: 'خروج للغرفة', glyph: GameGlyphType.users, style: GameButtonStyle.ghost, onPressed: onLobby),
           if (isHost) const SizedBox(height: 8),
-          GameButton(label: 'خروج للقائمة', icon: Icons.logout_rounded, style: GameButtonStyle.danger, onPressed: onMenu),
+          GameButton(label: 'خروج للقائمة', glyph: GameGlyphType.home, style: GameButtonStyle.danger, onPressed: onMenu),
         ],
       ),
     );
@@ -1022,13 +1078,13 @@ class _ResultsOverlay extends StatelessWidget {
           ],
           const SizedBox(height: 16),
           if (story && isHost && success && state.levelIndex < StoryLevels.maxLevel) ...[
-            GameButton(label: 'المرحلة التالية', icon: Icons.skip_next_rounded, onPressed: onNext),
+            GameButton(label: 'المرحلة التالية', glyph: GameGlyphType.arrowRight, onPressed: onNext),
             const SizedBox(height: 8),
           ],
           if (story && isHost && failure) ...[
             GameButton(
               label: 'إعادة المحاولة',
-              icon: Icons.refresh_rounded,
+              glyph: GameGlyphType.reload,
               style: GameButtonStyle.secondary,
               onPressed: onRetry,
             ),
@@ -1044,10 +1100,10 @@ class _ResultsOverlay extends StatelessWidget {
               ),
             ),
           if (isHost) ...[
-            GameButton(label: 'الغرفة', icon: Icons.groups_rounded, onPressed: onLobby),
+            GameButton(label: 'الغرفة', glyph: GameGlyphType.users, onPressed: onLobby),
             const SizedBox(height: 8),
           ],
-          GameButton(label: 'القائمة', icon: Icons.home_rounded, style: GameButtonStyle.ghost, onPressed: onMenu),
+          GameButton(label: 'القائمة', glyph: GameGlyphType.home, style: GameButtonStyle.ghost, onPressed: onMenu),
         ],
       ),
     );
@@ -1063,12 +1119,12 @@ class _BossBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final frac = (state.bossHp / state.bossMaxHp).clamp(0.0, 1.0).toDouble();
     return Container(
-      width: 460,
+      width: 420,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xCC061E26),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.orange, width: 2),
+        color: AppColors.hudScrim,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.hairline, width: 1),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1118,14 +1174,14 @@ class _EscapeChoiceOverlay extends StatelessWidget {
           if (isHost) ...[
             GameButton(
               label: 'الطريق الأيسر — حراس',
-              icon: Icons.warning_rounded,
+              glyph: GameGlyphType.warning,
               style: GameButtonStyle.danger,
               onPressed: () => onChoose('left'),
             ),
             const SizedBox(height: 8),
             GameButton(
               label: 'الطريق الأيمن — بوستر امبوستر',
-              icon: Icons.local_fire_department_rounded,
+              glyph: GameGlyphType.fire,
               onPressed: () => onChoose('right'),
             ),
           ] else
@@ -1200,12 +1256,12 @@ class _HostPausedBanner extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.hudScrim,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border, width: 2),
+          border: Border.all(color: AppColors.hairline, width: 1),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: const [
-            Icon(Icons.pause_circle_filled_rounded, color: AppColors.yellow, size: 28),
+            GameGlyph(GameGlyphType.pause, color: AppColors.yellow, size: 24),
             SizedBox(width: 10),
             Text(
               'المضيف في وضع الإيقاف',
