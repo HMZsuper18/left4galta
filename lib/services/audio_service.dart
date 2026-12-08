@@ -52,13 +52,33 @@ abstract class SoundBackend {
 }
 
 class FlameAudioBackend implements SoundBackend {
+  /// One small pool per clip. `FlameAudio.play` built a fresh AudioPlayer for
+  /// every hit and never disposed it, so a 60-zombie fight leaked native
+  /// players and pushed platform-channel work onto the UI thread.
+  final Map<String, AudioPool> _pools = {};
+
   @override
-  Future<void> preload(List<String> assets) => FlameAudio.audioCache.loadAll(assets);
+  Future<void> preload(List<String> assets) async {
+    await FlameAudio.audioCache.loadAll(assets);
+    for (final asset in assets) {
+      try {
+        _pools[asset] = await FlameAudio.createPool(
+          asset,
+          minPlayers: 1,
+          maxPlayers: 3,
+        );
+      } catch (_) {
+        // A clip that cannot be pooled still falls back to silence.
+      }
+    }
+  }
 
   @override
   Future<void> play(String asset, double volume) async {
+    final pool = _pools[asset];
+    if (pool == null) return;
     try {
-      await FlameAudio.play(asset, volume: volume);
+      await pool.start(volume: volume);
     } catch (_) {
       // A missed effect must never break gameplay.
     }

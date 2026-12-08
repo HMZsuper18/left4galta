@@ -49,6 +49,12 @@ versionCode). History starts at 0.2.0: earlier local iterations were not tracked
   glyph was added; the local player gets a cream ring under the feet for co-op.
 - Zombies flash white for 0.12 s on a hit, so shots connect visibly.
 - Auto-fire is now persisted with the other settings.
+- Audio: one small AudioPool per clip instead of a new AudioPlayer per hit. A horde fight used to
+  create and drop a player for every shot and hit, leaking native players and adding platform
+  channel work to the UI thread.
+- Simulation: shot effects are ticked and removed in place instead of rebuilding the effect list
+  every step, and the horde loop reuses one scratch list instead of allocating a snapshot list
+  60 times a second.
 - Simulation speed: the host steps by real elapsed time, clamped to 50 ms, once per timer tick
   instead of replaying up to six fixed steps under jank.
 - Android: activity locked to landscape and marked non-resizable.

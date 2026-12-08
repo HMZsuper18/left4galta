@@ -414,7 +414,14 @@ class GameSimulation {
   }
 
   void _updateEffects(double dt) {
-    state.effects = state.effects.where((e) => e.ttl > dt).map((e) => ShotEffect(from: e.from, to: e.to, color: e.color, ttl: e.ttl - dt)).toList();
+    // Tick timers in place. This rebuilt a ShotEffect object for every live
+    // effect on every 60 Hz step, which was pure GC churn during fights.
+    final list = state.effects;
+    for (var i = list.length - 1; i >= 0; i--) {
+      final e = list[i];
+      e.ttl -= dt;
+      if (e.ttl <= 0) list.removeAt(i);
+    }
   }
 
   void _updateHazards(double dt) {
@@ -781,8 +788,15 @@ class GameSimulation {
     return _moveWithWalls(z.pos, Offset(cos(angle), sin(angle)) * step, radius);
   }
 
+  /// Reused across steps. The horde loop may spawn screamers, so it cannot
+  /// iterate the live map, but it must not allocate a fresh list every tick.
+  final List<ZombieState> _zombieScratch = [];
+
   void _updateZombies(double dt) {
-    for (final z in state.zombies.values.toList()) {
+    _zombieScratch
+      ..clear()
+      ..addAll(state.zombies.values);
+    for (final z in _zombieScratch) {
       final data = GameData.instance.zombies[z.dataId];
       if (data == null) continue;
       z.cooldown -= dt;

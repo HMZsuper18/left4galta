@@ -295,7 +295,7 @@ class PickupState {
 }
 
 class ShotEffect {
-  const ShotEffect({
+  ShotEffect({
     required this.from,
     required this.to,
     required this.color,
@@ -305,7 +305,7 @@ class ShotEffect {
   final Offset from;
   final Offset to;
   final Color color;
-  final double ttl;
+  double ttl;
 
   Map<String, dynamic> toJson() => {
         'x1': from.dx,
@@ -363,7 +363,7 @@ class MatchState {
     required this.zombies,
     required this.pickups,
     required this.hazards,
-    this.effects = const [],
+    List<ShotEffect> effects = const [],
     this.matchType = 'none',
     this.matchLimit = 0,
     this.elapsed = 0,
@@ -401,7 +401,7 @@ class MatchState {
     this.bossId = -1,
     this.objectivePos = Offset.zero,
     this.objectiveRadius = 0,
-  });
+  }) : effects = List.of(effects);
 
   final MatchConfig config;
   final ArenaMap arena;
