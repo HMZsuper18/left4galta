@@ -18,6 +18,8 @@ class ArenaGame extends FlameGame {
   final Map<int, _ZombieView> _zombies = {};
   final Map<int, _PickupView> _pickups = {};
   late final _OverlayView _overlay;
+  late final _HordeView _horde;
+  ui.Image? _shadowImage;
   Sprite? _floor;
   Sprite? _wall;
   final Map<String, Sprite> _playerSprites = {};
@@ -64,6 +66,9 @@ class ArenaGame extends FlameGame {
     world.add(_MapView(map, this));
     _overlay = _OverlayView(session);
     world.add(_overlay);
+    _shadowImage = await _bakeShadow();
+    _horde = _HordeView(this);
+    world.add(_horde);
     _syncEntities(force: true);
     camera.viewfinder.anchor = Anchor.center;
     camera.viewfinder.zoom = 1;
@@ -177,6 +182,18 @@ class ArenaGame extends FlameGame {
       arena.width.round(),
       arena.height.round(),
     );
+  }
+
+  /// One small soft ellipse, reused for every zombie shadow in a single
+  /// drawAtlas call instead of one oval draw per zombie.
+  Future<ui.Image> _bakeShadow() async {
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    canvas.drawOval(
+      const Rect.fromLTWH(0, 0, 64, 32),
+      ui.Paint()..color = const Color(0x44000000),
+    );
+    return recorder.endRecording().toImage(64, 32);
   }
 
   @override
@@ -477,6 +494,102 @@ class _PlayerView extends PositionComponent {
   }
 }
 
+/// Draws every zombie sprite and shadow with a handful of drawAtlas calls.
+/// One draw per zombie (plus one for its shadow) was the main raster cost once
+/// the horde grew; batching keeps a 24 zombie pile inside the frame budget.
+class _HordeView extends Component {
+  _HordeView(this.game) : super(priority: 10);
+  final ArenaGame game;
+
+  static const Rect _shadowRect = Rect.fromLTWH(0, 0, 64, 32);
+
+  @override
+  void render(ui.Canvas canvas) {
+    final horde = game._zombies;
+    final shadow = game._shadowImage;
+    if (horde.isEmpty || shadow == null) return;
+    final shadows = <ui.RSTransform>[];
+    final groups = <ui.Image, _SpriteBatch>{};
+    for (final view in horde.values) {
+      if (view.zombie.hp <= 0) continue;
+      final radius = view.data.radius as double;
+      final thickness = (radius * 1.9).clamp(30.0, 88.0);
+      final side = (thickness / view.bodyFrac).clamp(44.0, 300.0);
+      shadows.add(
+        ui.RSTransform.fromComponents(
+          rotation: 0,
+          scale: (radius * 2.1) / 64.0,
+          anchorX: 32,
+          anchorY: 16,
+          translateX: view.position.x,
+          translateY: view.position.y + radius * .55,
+        ),
+      );
+      final src = view.sprite.src;
+      final batch = groups.putIfAbsent(view.sprite.image, _SpriteBatch.new);
+      final transform = ui.RSTransform.fromComponents(
+        rotation: view.angle,
+        scale: side / src.width,
+        anchorX: src.width / 2,
+        anchorY: src.height / 2,
+        translateX: view.position.x,
+        translateY: view.position.y,
+      );
+      batch.transforms.add(transform);
+      batch.rects.add(src);
+      if (view.zombie.hitT > 0) {
+        batch.flashTransforms.add(transform);
+        batch.flashRects.add(src);
+      }
+    }
+    if (shadows.isNotEmpty) {
+      canvas.drawAtlas(
+        shadow,
+        shadows,
+        List<Rect>.filled(shadows.length, _shadowRect),
+        null,
+        null,
+        null,
+        ui.Paint()..filterQuality = ui.FilterQuality.low,
+      );
+    }
+    for (final entry in groups.entries) {
+      canvas.drawAtlas(
+        entry.key,
+        entry.value.transforms,
+        entry.value.rects,
+        null,
+        null,
+        null,
+        ui.Paint()..filterQuality = ui.FilterQuality.none,
+      );
+      if (entry.value.flashTransforms.isNotEmpty) {
+        canvas.drawAtlas(
+          entry.key,
+          entry.value.flashTransforms,
+          entry.value.flashRects,
+          null,
+          null,
+          null,
+          ui.Paint()
+            ..filterQuality = ui.FilterQuality.low
+            ..colorFilter = const ui.ColorFilter.mode(
+              Color(0x8CFFFFFF),
+              ui.BlendMode.srcIn,
+            ),
+        );
+      }
+    }
+  }
+}
+
+class _SpriteBatch {
+  final List<ui.RSTransform> transforms = [];
+  final List<Rect> rects = [];
+  final List<ui.RSTransform> flashTransforms = [];
+  final List<Rect> flashRects = [];
+}
+
 class _ZombieView extends PositionComponent {
   _ZombieView(this.zombie, this.sprite, this.bodyFrac, this.data)
     : super(
@@ -517,38 +630,9 @@ class _ZombieView extends PositionComponent {
 
   @override
   void render(ui.Canvas canvas) {
+    // Sprite and shadow are batched by _HordeView; this component only adds
+    // the damage bar, which appears for a short while after a hit.
     final radius = data.radius as double;
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(0, radius * .55),
-        width: radius * 2.1,
-        height: radius * 1.1,
-      ),
-      ui.Paint()..color = const Color(0x44000000),
-    );
-    // Nearest sampling: the art is pre-scaled once and drawn near 1:1, so
-    // bilinear rotation buys little and costs per-sprite GPU time.
-    final paint = ui.Paint()..filterQuality = ui.FilterQuality.none;
-    // A visible body thickness in dp, so the runner does not draw at 22 dp
-    // just because its canvas is mostly empty.
-    final thickness = (radius * 1.9).clamp(30.0, 88.0);
-    final side = (thickness / bodyFrac).clamp(44.0, 300.0);
-    final dst = Rect.fromCenter(center: Offset.zero, width: side, height: side);
-    canvas.save();
-    canvas.rotate(angle);
-    canvas.drawImageRect(sprite.image, sprite.src, dst, paint);
-    if (zombie.hitT > 0) {
-      // Light hit flash. Without it the 3-5 frame tracer was the only sign a
-      // shot connected.
-      final flash = ui.Paint()
-        ..colorFilter = const ui.ColorFilter.mode(
-          Color(0x8CFFFFFF),
-          ui.BlendMode.srcIn,
-        )
-        ..filterQuality = ui.FilterQuality.low;
-      canvas.drawImageRect(sprite.image, sprite.src, dst, flash);
-    }
-    canvas.restore();
     final hpFrac = (zombie.hp / zombie.maxHp).clamp(0, 1);
     if (hpFrac < .99) {
       final w = radius * 2;
