@@ -33,14 +33,22 @@ class ArenaGame extends FlameGame {
     images.prefix = 'assets/';
     _floor = await _sprite('sprites/tiles/floor_grass.png');
     _wall = await _sprite('sprites/tiles/wall_dark.png');
-    for (final texture in GameData.instance.zombies.values.map((z) => z.texture).toSet()) {
+    for (final texture
+        in GameData.instance.zombies.values.map((z) => z.texture).toSet()) {
       _zombieSprites[texture] = await _sprite('sprites/characters/$texture');
     }
-    for (final name in ['player_soldier', 'player_survivor', 'player_woman', 'player_blue']) {
+    for (final name in [
+      'player_soldier',
+      'player_survivor',
+      'player_woman',
+      'player_blue',
+    ]) {
       _playerSprites[name] = await _sprite('sprites/characters/$name.png');
     }
     for (final weapon in GameData.instance.weapons.values) {
-      _weaponSprites[weapon.id] = await _sprite('sprites/weapons/${weapon.texture}');
+      _weaponSprites[weapon.id] = await _sprite(
+        'sprites/weapons/${weapon.texture}',
+      );
     }
     world.add(_FloorView(session.arena, _floor!));
     for (final wall in session.arena.walls) {
@@ -68,8 +76,17 @@ class ArenaGame extends FlameGame {
     for (final player in state.players.values) {
       var view = _players[player.id];
       if (view == null) {
-        final name = ['player_soldier', 'player_survivor', 'player_woman', 'player_blue'][player.id % 4];
-        view = _PlayerView(player, _playerSprites[name]!, player.id == state.localId);
+        final name = [
+          'player_soldier',
+          'player_survivor',
+          'player_woman',
+          'player_blue',
+        ][player.id % 4];
+        view = _PlayerView(
+          player,
+          _playerSprites[name]!,
+          player.id == state.localId,
+        );
         _players[player.id] = view;
         world.add(view);
       }
@@ -85,7 +102,8 @@ class ArenaGame extends FlameGame {
       if (view == null) {
         final data = GameData.instance.zombies[zombie.dataId];
         if (data == null || _zombieSprites.isEmpty) continue;
-        final sprite = _zombieSprites[data.texture] ?? _zombieSprites.values.first;
+        final sprite =
+            _zombieSprites[data.texture] ?? _zombieSprites.values.first;
         view = _ZombieView(zombie, sprite, data);
         _zombies[zombie.zid] = view;
         world.add(view);
@@ -104,7 +122,8 @@ class ArenaGame extends FlameGame {
       }
       var view = _pickups[pickup.id];
       if (view == null) {
-        final sprite = _weaponSprites[pickup.weaponId] ?? _weaponSprites['pistol'];
+        final sprite =
+            _weaponSprites[pickup.weaponId] ?? _weaponSprites['pistol'];
         if (sprite == null) continue;
         view = _PickupView(session, pickup, sprite, pickup.kind == 'molotov');
         _pickups[pickup.id] = view;
@@ -126,7 +145,8 @@ class ArenaGame extends FlameGame {
     if (force) {
       camera.viewfinder.position = target;
     } else {
-      camera.viewfinder.position = camera.viewfinder.position * .82 + target * .18;
+      camera.viewfinder.position =
+          camera.viewfinder.position * .82 + target * .18;
     }
   }
 }
@@ -139,11 +159,20 @@ class _FloorView extends Component {
   @override
   void render(ui.Canvas canvas) {
     final image = sprite.image;
-    final paint = ui.Paint()..colorFilter = const ColorFilter.mode(Color(0xFF2A4B35), BlendMode.modulate);
+    final paint = ui.Paint()
+      ..colorFilter = const ColorFilter.mode(
+        Color(0xFF2A4B35),
+        BlendMode.modulate,
+      );
     final tile = sprite.srcSize;
     for (var y = 0.0; y < arena.height; y += tile.y) {
       for (var x = 0.0; x < arena.width; x += tile.x) {
-        canvas.drawImageRect(image, sprite.src, Rect.fromLTWH(x, y, tile.x, tile.y), paint);
+        canvas.drawImageRect(
+          image,
+          sprite.src,
+          Rect.fromLTWH(x, y, tile.x, tile.y),
+          paint,
+        );
       }
     }
     canvas.drawRect(
@@ -160,7 +189,11 @@ class _WallView extends Component {
 
   @override
   void render(ui.Canvas canvas) {
-    final paint = ui.Paint()..colorFilter = const ColorFilter.mode(Color(0xFF45514A), BlendMode.modulate);
+    final paint = ui.Paint()
+      ..colorFilter = const ColorFilter.mode(
+        Color(0xFF45514A),
+        BlendMode.modulate,
+      );
     canvas.drawImageRect(sprite.image, sprite.src, rect, paint);
     canvas.drawRect(rect, ui.Paint()..color = const Color(0xFF071D24));
     canvas.drawRect(
@@ -175,7 +208,12 @@ class _WallView extends Component {
 
 class _PlayerView extends PositionComponent {
   _PlayerView(this.player, this.sprite, this.isLocal)
-      : super(position: Vector2(player.pos.dx, player.pos.dy), anchor: Anchor.center, size: Vector2(56, 56), priority: 20);
+    : super(
+        position: Vector2(player.pos.dx, player.pos.dy),
+        anchor: Anchor.center,
+        size: Vector2(56, 56),
+        priority: 20,
+      );
 
   final PlayerState player;
   final Sprite sprite;
@@ -208,9 +246,15 @@ class _PlayerView extends PositionComponent {
 
   @override
   void render(ui.Canvas canvas) {
-    final team = player.team == 0 ? const Color(0xFF5AB9FF) : const Color(0xFFFF7468);
+    final team = player.team == 0
+        ? const Color(0xFF5AB9FF)
+        : const Color(0xFFFF7468);
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(size.x / 2, size.y / 2 + 12), width: 50, height: 20),
+      Rect.fromCenter(
+        center: Offset(size.x / 2, size.y / 2 + 12),
+        width: 50,
+        height: 20,
+      ),
       ui.Paint()..color = const Color(0x55000000),
     );
     canvas.drawCircle(
@@ -218,9 +262,12 @@ class _PlayerView extends PositionComponent {
       3.2,
       ui.Paint()..color = team.withValues(alpha: .9),
     );
-    final paint = ui.Paint()..filterQuality = ui.FilterQuality.medium;
+    final paint = ui.Paint()..filterQuality = ui.FilterQuality.low;
     if (player.downed || player.dead) {
-      paint.colorFilter = const ColorFilter.mode(Color(0xFF6B6B6B), BlendMode.modulate);
+      paint.colorFilter = const ColorFilter.mode(
+        Color(0xFF6B6B6B),
+        BlendMode.modulate,
+      );
     }
     canvas.save();
     canvas.translate(size.x / 2, size.y / 2);
@@ -233,14 +280,22 @@ class _PlayerView extends PositionComponent {
     );
     canvas.restore();
     if (player.huggedBy >= 0) {
-      canvas.drawCircle(Offset(size.x / 2, size.y / 2), 34, ui.Paint()..color = const Color(0x44FF3B3B));
+      canvas.drawCircle(
+        Offset(size.x / 2, size.y / 2),
+        34,
+        ui.Paint()..color = const Color(0x44FF3B3B),
+      );
     }
   }
 }
 
 class _ZombieView extends PositionComponent {
   _ZombieView(this.zombie, this.sprite, this.data)
-      : super(position: Vector2(zombie.pos.dx, zombie.pos.dy), anchor: Anchor.center, priority: 10);
+    : super(
+        position: Vector2(zombie.pos.dx, zombie.pos.dy),
+        anchor: Anchor.center,
+        priority: 10,
+      );
 
   final ZombieState zombie;
   final Sprite sprite;
@@ -276,12 +331,16 @@ class _ZombieView extends PositionComponent {
     final radius = data.radius as double;
     final tint = data.tint as Color;
     canvas.drawOval(
-      Rect.fromCenter(center: Offset(0, radius * .55), width: radius * 2.1, height: radius * 1.1),
+      Rect.fromCenter(
+        center: Offset(0, radius * .55),
+        width: radius * 2.1,
+        height: radius * 1.1,
+      ),
       ui.Paint()..color = const Color(0x44000000),
     );
     final paint = ui.Paint()
       ..colorFilter = ColorFilter.mode(tint, BlendMode.modulate)
-      ..filterQuality = ui.FilterQuality.medium;
+      ..filterQuality = ui.FilterQuality.low;
     final side = radius * 2.6;
     canvas.save();
     canvas.rotate(angle);
@@ -295,7 +354,10 @@ class _ZombieView extends PositionComponent {
     final hpFrac = (zombie.hp / zombie.maxHp).clamp(0, 1);
     if (hpFrac < .99) {
       final w = radius * 2;
-      canvas.drawRect(Rect.fromLTWH(-w / 2, -radius - 18, w, 5), ui.Paint()..color = const Color(0xCC061E26));
+      canvas.drawRect(
+        Rect.fromLTWH(-w / 2, -radius - 18, w, 5),
+        ui.Paint()..color = const Color(0xCC061E26),
+      );
       canvas.drawRect(
         Rect.fromLTWH(-w / 2, -radius - 18, w * hpFrac, 5),
         ui.Paint()..color = const Color(0xFFD94A4A),
@@ -306,7 +368,11 @@ class _ZombieView extends PositionComponent {
 
 class _PickupView extends PositionComponent {
   _PickupView(this.session, this.pickup, this.sprite, this.molotov)
-      : super(position: Vector2(pickup.pos.dx, pickup.pos.dy), anchor: Anchor.center, priority: 5);
+    : super(
+        position: Vector2(pickup.pos.dx, pickup.pos.dy),
+        anchor: Anchor.center,
+        priority: 5,
+      );
 
   final MatchSession session;
   final PickupState pickup;
@@ -328,7 +394,8 @@ class _PickupView extends PositionComponent {
   @override
   void render(ui.Canvas canvas) {
     final local = session.state.localPlayer;
-    final inRange = pickup.visible &&
+    final inRange =
+        pickup.visible &&
         local != null &&
         (local.pos - pickup.pos).distance <= GameSimulation.pickupRange + 10;
     // A ground object, not a HUD slot: shadow, then a soft glow only when the
@@ -339,7 +406,11 @@ class _PickupView extends PositionComponent {
     );
     if (inRange) {
       // A small marker on the item, not a big ring around the player's feet.
-      canvas.drawCircle(Offset.zero, 17, ui.Paint()..color = const Color(0x22F2C94C));
+      canvas.drawCircle(
+        Offset.zero,
+        17,
+        ui.Paint()..color = const Color(0x22F2C94C),
+      );
       final chevron = ui.Paint()
         ..color = const Color(0xCCFFF3D8)
         ..style = ui.PaintingStyle.stroke
@@ -368,7 +439,10 @@ class _PickupView extends PositionComponent {
       return;
     }
     final paint = ui.Paint()
-      ..colorFilter = ColorFilter.mode(molotov ? const Color(0xFFFF8A3D) : const Color(0xFFF7F1DF), BlendMode.modulate);
+      ..colorFilter = ColorFilter.mode(
+        molotov ? const Color(0xFFFF8A3D) : const Color(0xFFF7F1DF),
+        BlendMode.modulate,
+      );
     canvas.drawImageRect(
       sprite.image,
       sprite.src,
@@ -387,7 +461,11 @@ class _OverlayView extends Component {
     final state = session.state;
     if (state.objectiveType == 'defend' && state.generatorAlive) {
       final p = state.objectivePos;
-      canvas.drawCircle(p, state.objectiveRadius, ui.Paint()..color = const Color(0x2235D6B2));
+      canvas.drawCircle(
+        p,
+        state.objectiveRadius,
+        ui.Paint()..color = const Color(0x2235D6B2),
+      );
       canvas.drawCircle(
         p,
         state.objectiveRadius,
@@ -408,12 +486,22 @@ class _OverlayView extends Component {
       final frac = (state.generatorHp / state.generatorMaxHp).clamp(0.0, 1.0);
       const w = 120.0;
       final top = p.dy - state.objectiveRadius - 22;
-      canvas.drawRect(Rect.fromLTWH(p.dx - w / 2, top, w, 8), ui.Paint()..color = const Color(0xCC061E26));
-      canvas.drawRect(Rect.fromLTWH(p.dx - w / 2, top, w * frac, 8), ui.Paint()..color = const Color(0xFF35D6B2));
+      canvas.drawRect(
+        Rect.fromLTWH(p.dx - w / 2, top, w, 8),
+        ui.Paint()..color = const Color(0xCC061E26),
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(p.dx - w / 2, top, w * frac, 8),
+        ui.Paint()..color = const Color(0xFF35D6B2),
+      );
     }
     if (state.objectiveType == 'reach') {
       final p = state.objectivePos;
-      canvas.drawCircle(p, state.objectiveRadius, ui.Paint()..color = const Color(0x2235D6B2));
+      canvas.drawCircle(
+        p,
+        state.objectiveRadius,
+        ui.Paint()..color = const Color(0x2235D6B2),
+      );
       canvas.drawCircle(
         p,
         state.objectiveRadius,
@@ -433,7 +521,11 @@ class _OverlayView extends Component {
     }
     for (final hazard in session.state.hazards.values) {
       final p = Offset(hazard.pos.dx, hazard.pos.dy);
-      canvas.drawCircle(p, hazard.radius, ui.Paint()..color = const Color(0x44FF7A3D));
+      canvas.drawCircle(
+        p,
+        hazard.radius,
+        ui.Paint()..color = const Color(0x44FF7A3D),
+      );
       canvas.drawCircle(
         p,
         hazard.radius,

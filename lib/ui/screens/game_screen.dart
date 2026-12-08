@@ -61,6 +61,10 @@ class _GameScreenState extends State<GameScreen> {
   bool _connectionLost = false;
   bool _autoPaused = false;
   bool _leaving = false;
+  final ValueNotifier<bool> _controlsVisible = ValueNotifier(true);
+  final ValueNotifier<int> _hudTick = ValueNotifier(0);
+  Timer? _hudTimer;
+  String _uiSignature = '';
 
   @override
   void initState() {
@@ -79,6 +83,10 @@ class _GameScreenState extends State<GameScreen> {
     _session.addListener(_onSessionChanged);
     _game = ArenaGame(_session);
     _session.start();
+    _hudTimer = Timer.periodic(const Duration(milliseconds: 100), (_) {
+      if (!mounted) return;
+      if (!_paused && !_session.state.ended) _hudTick.value++;
+    });
     AppLifecycle.inBackground.addListener(_onBackgroundChanged);
   }
 
@@ -105,9 +113,10 @@ class _GameScreenState extends State<GameScreen> {
     _controller = context.read<RoomController>();
     _controller!.onReturnToLobby = _onReturnToLobby;
     _controller!.onRestart = _restartSession;
-    _startHandler = (config, {required isHost, required host, required udpPort}) {
-      _startConfig(config, isHost: isHost, host: host, udpPort: udpPort);
-    };
+    _startHandler =
+        (config, {required isHost, required host, required udpPort}) {
+          _startConfig(config, isHost: isHost, host: host, udpPort: udpPort);
+        };
     _controller!.setMatchStartHandler(_startHandler);
   }
 
@@ -125,12 +134,17 @@ class _GameScreenState extends State<GameScreen> {
     final handler = _startHandler;
     if (handler != null) _controller?.clearMatchStartHandler(handler);
     _session.dispose();
+    _controlsVisible.dispose();
+    _hudTimer?.cancel();
+    _hudTick.dispose();
     super.dispose();
   }
 
   void _onSessionChanged() {
     if (!mounted) return;
     final state = _session.state;
+    _updateControlsVisible();
+    _syncUiState();
     // The host vanished: show the error and take a guest back to the lobby
     // instead of leaving it on a frozen frame.
     if (_session.error != null && !_connectionLost) {
@@ -174,13 +188,20 @@ class _GameScreenState extends State<GameScreen> {
         if (mounted) _restartSession();
       });
     }
-    if (DevRuntime.escapeChoice != null && state.levelIndex == 50 && !state.escapeChoicePending && !state.ended && !_devPendingSet) {
+    if (DevRuntime.escapeChoice != null &&
+        state.levelIndex == 50 &&
+        !state.escapeChoicePending &&
+        !state.ended &&
+        !_devPendingSet) {
       _devPendingSet = true;
       Future<void>.delayed(const Duration(seconds: 1), () {
         if (mounted && !_session.state.ended) _session.debugEscapePending();
       });
     }
-    if (state.escapeChoicePending && (DevRuntime.escapeChoice == 'left' || DevRuntime.escapeChoice == 'right') && !_devChosen) {
+    if (state.escapeChoicePending &&
+        (DevRuntime.escapeChoice == 'left' ||
+            DevRuntime.escapeChoice == 'right') &&
+        !_devChosen) {
       _devChosen = true;
       Future<void>.delayed(const Duration(milliseconds: 600), () {
         if (mounted) _session.chooseEscape(DevRuntime.escapeChoice!);
@@ -188,7 +209,40 @@ class _GameScreenState extends State<GameScreen> {
     }
   }
 
-  Future<void> _startConfig(MatchConfig config, {required bool isHost, required String host, required int udpPort}) async {
+  void _syncUiState() {
+    final state = _session.state;
+    final signature = [
+      state.ended,
+      state.escapeChoicePending,
+      state.hostPaused,
+      state.hasBoss,
+      (state.localPlayer?.gasT ?? 0) > 0,
+      _session.error ?? '',
+      _controller?.error ?? '',
+      _paused,
+    ].join('|');
+    if (signature == _uiSignature) return;
+    _uiSignature = signature;
+    if (mounted) setState(() {});
+  }
+
+  void _updateControlsVisible() {
+    final state = _session.state;
+    final visible =
+        !_paused &&
+        !state.ended &&
+        !state.escapeChoicePending &&
+        _session.error == null &&
+        !state.hostPaused;
+    if (_controlsVisible.value != visible) _controlsVisible.value = visible;
+  }
+
+  Future<void> _startConfig(
+    MatchConfig config, {
+    required bool isHost,
+    required String host,
+    required int udpPort,
+  }) async {
     if (!mounted) return;
     final old = _session;
     old.removeListener(_onSessionChanged);
@@ -223,10 +277,17 @@ class _GameScreenState extends State<GameScreen> {
       _devPendingSet = false;
       _connectionLost = false;
     });
+    _updateControlsVisible();
+    _syncUiState();
   }
 
   void _restartSession() {
-    _startConfig(_session.config, isHost: widget.isHost, host: _session.host, udpPort: _session.udpPort);
+    _startConfig(
+      _session.config,
+      isHost: widget.isHost,
+      host: _session.host,
+      udpPort: _session.udpPort,
+    );
   }
 
   void _nextLevel() {
@@ -235,7 +296,10 @@ class _GameScreenState extends State<GameScreen> {
     final next = current.level + 1;
     if (next > StoryLevels.maxLevel) return;
     final level = StoryLevels.byIndex(current.mode, next);
-    final config = current.copyWith(level: next, seed: level?.seed ?? current.seed + 1);
+    final config = current.copyWith(
+      level: next,
+      seed: level?.seed ?? current.seed + 1,
+    );
     _controller?.startLevel(config);
   }
 
@@ -247,19 +311,23 @@ class _GameScreenState extends State<GameScreen> {
     if (!mounted || _leaving) return;
     _leaving = true;
     unawaited(_session.stop());
-    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const LobbyScreen()));
+    Navigator.of(
+      context,
+    ).pushReplacement(MaterialPageRoute(builder: (_) => const LobbyScreen()));
   }
 
   void _openPause() {
     if (_paused) return;
     setState(() => _paused = true);
     _session.setPaused(true);
+    _updateControlsVisible();
   }
 
   void _resume() {
     if (!_paused) return;
     setState(() => _paused = false);
     _session.setPaused(false);
+    _updateControlsVisible();
   }
 
   void _leaveToMenu() {
@@ -296,53 +364,75 @@ class _GameScreenState extends State<GameScreen> {
       },
       child: Scaffold(
         backgroundColor: AppColors.tealDark,
-        body: AnimatedBuilder(
-          animation: _session,
-          builder: (context, _) {
+        body: Builder(
+          builder: (context) {
             final state = _session.state;
             return Stack(
               fit: StackFit.expand,
               children: [
                 GameWidget(game: _game),
-                if ((state.localPlayer?.gasT ?? 0) > 0)
-                  IgnorePointer(child: Container(color: const Color(0x334C7A12))),
-                _Hud(session: _session, onPause: _openPause),
+                ValueListenableBuilder<bool>(
+                  valueListenable: _controlsVisible,
+                  builder: (context, visible, _) => visible
+                      ? _Controls(session: _session)
+                      : const SizedBox.shrink(),
+                ),
+                ValueListenableBuilder<int>(
+                  valueListenable: _hudTick,
+                  builder: (context, _, _) {
+                    final live = _session.state;
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if ((live.localPlayer?.gasT ?? 0) > 0)
+                          IgnorePointer(
+                            child: Container(color: const Color(0x334C7A12)),
+                          ),
+                        _Hud(session: _session, onPause: _openPause),
+                        if (live.hasBoss)
+                          Positioned(
+                            bottom: 58,
+                            left: 0,
+                            right: 0,
+                            child: Center(child: _BossBar(state: live)),
+                          ),
+                      ],
+                    );
+                  },
+                ),
                 if (_session.error != null)
                   _ErrorOverlay(message: _session.error!)
                 else if ((_controller?.error ?? '').isNotEmpty && !state.ended)
                   _ErrorOverlay(message: _controller!.error!),
-                if (!_paused && !state.ended && !state.escapeChoicePending && _session.error == null && !state.hostPaused)
-                  _Controls(session: _session),
-                if (!widget.isHost && state.hostPaused && !state.ended) const _HostPausedBanner(),
-                if (state.hasBoss)
-                  Positioned(
-                    bottom: 58,
-                    left: 0,
-                    right: 0,
-                    child: Center(child: _BossBar(state: state)),
-                  ),
+                if (!widget.isHost && state.hostPaused && !state.ended)
+                  const _HostPausedBanner(),
                 if (state.escapeChoicePending && !state.ended)
-                  _EscapeChoiceOverlay(isHost: widget.isHost, onChoose: _chooseEscape),
-                if (_paused) _PauseOverlay(
-                  isHost: widget.isHost,
-                  onResume: _resume,
-                  onLobby: _returnToLobby,
-                  onMenu: _leaveToMenu,
-                ),
-                if (state.ended) _ResultsOverlay(
-                  session: _session,
-                  isHost: widget.isHost,
-                  onLobby: _returnToLobby,
-                  onMenu: _leaveToMenu,
-                  onRetry: () {
-                    if (_controller != null) {
-                      _controller!.restartMatch();
-                    } else {
-                      _restartSession();
-                    }
-                  },
-                  onNext: _nextLevel,
-                ),
+                  _EscapeChoiceOverlay(
+                    isHost: widget.isHost,
+                    onChoose: _chooseEscape,
+                  ),
+                if (_paused)
+                  _PauseOverlay(
+                    isHost: widget.isHost,
+                    onResume: _resume,
+                    onLobby: _returnToLobby,
+                    onMenu: _leaveToMenu,
+                  ),
+                if (state.ended)
+                  _ResultsOverlay(
+                    session: _session,
+                    isHost: widget.isHost,
+                    onLobby: _returnToLobby,
+                    onMenu: _leaveToMenu,
+                    onRetry: () {
+                      if (_controller != null) {
+                        _controller!.restartMatch();
+                      } else {
+                        _restartSession();
+                      }
+                    },
+                    onNext: _nextLevel,
+                  ),
               ],
             );
           },
@@ -362,42 +452,56 @@ class _Hud extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = session.state;
     final local = state.localPlayer;
-    final weapon = local == null ? null : GameData.instance.weapons[local.gunId];
-    final players = state.players.values.toList()..sort((a, b) => a.id.compareTo(b.id));
+    final weapon = local == null
+        ? null
+        : GameData.instance.weapons[local.gunId];
+    final players = state.players.values.toList()
+      ..sort((a, b) => a.id.compareTo(b.id));
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-        child: LayoutBuilder(builder: (context, constraints) {
-          final compact = constraints.maxHeight < 420;
-          return Stack(
-            children: [
-              if (players.length > 1)
-                Positioned(left: 0, top: 2, child: _TeamBars(state: state, players: players)),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 1,
-                child: Center(child: _ObjectiveChip(state: state)),
-              ),
-              Positioned(
-                right: 0,
-                top: 0,
-                child: _ActionButton(
-                  radius: compact ? 21 : 23,
-                  onDown: onPause,
-                  onUp: () {},
-                  child: GameGlyph(GameGlyphType.pause, size: compact ? 19 : 21),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxHeight < 420;
+            return Stack(
+              children: [
+                if (players.length > 1)
+                  Positioned(
+                    left: 0,
+                    top: 2,
+                    child: _TeamBars(state: state, players: players),
+                  ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 1,
+                  child: Center(child: _ObjectiveChip(state: state)),
                 ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: compact ? 6 : 10,
-                child: Center(child: _Vitals(local: local, weapon: weapon)),
-              ),
-            ],
-          );
-        }),
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  child: _ActionButton(
+                    radius: compact ? 21 : 23,
+                    onDown: onPause,
+                    onUp: () {},
+                    child: GameGlyph(
+                      GameGlyphType.pause,
+                      size: compact ? 19 : 21,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: compact ? 6 : 10,
+                  child: Center(
+                    child: _Vitals(local: local, weapon: weapon),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -419,7 +523,9 @@ class _ObjectiveChip extends StatelessWidget {
       'escape' => 'هروب',
       _ => state.isStoryLevel ? 'المرحلة ${state.levelIndex}' : 'مباراة',
     };
-    final progress = state.objectiveTarget > 0 ? '${state.objectiveProgress}/${state.objectiveTarget}' : '';
+    final progress = state.objectiveTarget > 0
+        ? '${state.objectiveProgress}/${state.objectiveTarget}'
+        : '';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -430,7 +536,11 @@ class _ObjectiveChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const GameGlyph(GameGlyphType.target, size: 13, color: AppColors.orange),
+          const GameGlyph(
+            GameGlyphType.target,
+            size: 13,
+            color: AppColors.orange,
+          ),
           const SizedBox(width: 6),
           Text(
             label,
@@ -507,7 +617,11 @@ class _Vitals extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const GameGlyph(GameGlyphType.bullet, size: 13, color: AppColors.orange),
+              const GameGlyph(
+                GameGlyphType.bullet,
+                size: 13,
+                color: AppColors.orange,
+              ),
               const SizedBox(width: 6),
               Directionality(
                 textDirection: TextDirection.ltr,
@@ -615,7 +729,9 @@ class _TeamBars extends StatelessWidget {
                 heightFactor: (player.hp / player.maxHp).clamp(0.0, 1.0),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: player.dead || player.downed ? AppColors.muted : AppColors.green,
+                    color: player.dead || player.downed
+                        ? AppColors.muted
+                        : AppColors.green,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -691,7 +807,8 @@ class _ControlsState extends State<_Controls> {
     if (role == 'full' || role == 'gunner') {
       widget.session.setAim(aim * settings.aimSensitivity);
       final p = widget.session.state.localPlayer;
-      final firing = settings.autoFire &&
+      final firing =
+          settings.autoFire &&
           aim.distance > .55 &&
           p != null &&
           !p.dead &&
@@ -724,11 +841,19 @@ class _ControlsState extends State<_Controls> {
     if (_touches.length >= 2) return;
     final role = widget.session.localRole;
     final left = e.localPosition.dx < size.width / 2;
-    final allowed = left ? (role == 'full' || role == 'mover') : (role == 'full' || role == 'gunner');
+    final allowed = left
+        ? (role == 'full' || role == 'mover')
+        : (role == 'full' || role == 'gunner');
     if (!allowed) return;
     if (_touches.values.any((t) => t.left == left)) return;
     final visual = _visualFor(size);
-    setState(() => _touches[e.pointer] = _StickTouch(e.pointer, _anchorFor(size, left, visual), left));
+    setState(
+      () => _touches[e.pointer] = _StickTouch(
+        e.pointer,
+        _anchorFor(size, left, visual),
+        left,
+      ),
+    );
     _sync();
   }
 
@@ -759,9 +884,14 @@ class _ControlsState extends State<_Controls> {
   }) {
     final input = _inputFor(MediaQuery.sizeOf(context));
     final current = touch?.current ?? Offset.zero;
-    final value = current.distance > input ? current / current.distance : current / input;
+    final value = current.distance > input
+        ? current / current.distance
+        : current / input;
     final active = touch != null && current.distance > 3;
-    final baseAlpha = ((settings.joystickOpacity * .72).clamp(.18, .82) * (active ? 1.0 : .82)).clamp(.14, .82);
+    final baseAlpha =
+        ((settings.joystickOpacity * .72).clamp(.18, .82) *
+                (active ? 1.0 : .82))
+            .clamp(.14, .82);
     final accent = left ? AppColors.mint : AppColors.orange;
     final knob = visual * .43;
     final travel = visual * .33;
@@ -792,7 +922,10 @@ class _ControlsState extends State<_Controls> {
                 height: visual * .6,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white.withValues(alpha: baseAlpha * .13), width: 1),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: baseAlpha * .13),
+                    width: 1,
+                  ),
                 ),
               ),
               if (firing)
@@ -803,13 +936,6 @@ class _ControlsState extends State<_Controls> {
                       color: AppColors.orange.withValues(alpha: .92),
                       width: 2.6,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.orange.withValues(alpha: .3),
-                        blurRadius: 16,
-                        spreadRadius: 2,
-                      ),
-                    ],
                   ),
                 ),
               Positioned(
@@ -825,21 +951,14 @@ class _ControlsState extends State<_Controls> {
                       color: accent.withValues(alpha: active ? .95 : .62),
                       width: active ? 2.4 : 1.8,
                     ),
-                    boxShadow: active
-                        ? [
-                            BoxShadow(
-                              color: accent.withValues(alpha: .26),
-                              blurRadius: 12,
-                              spreadRadius: 1,
-                            ),
-                          ]
-                        : null,
                   ),
                   child: Center(
                     child: GameGlyph(
                       left ? GameGlyphType.move : GameGlyphType.target,
                       size: knob * .52,
-                      color: AppColors.cream.withValues(alpha: active ? 1 : .78),
+                      color: AppColors.cream.withValues(
+                        alpha: active ? 1 : .78,
+                      ),
                       strokeWidth: 1.6,
                     ),
                   ),
@@ -858,72 +977,82 @@ class _ControlsState extends State<_Controls> {
     final role = widget.session.localRole;
     final hasMove = role == 'full' || role == 'mover';
     final hasAim = role == 'full' || role == 'gunner';
-    return LayoutBuilder(builder: (context, constraints) {
-      final size = Size(constraints.maxWidth, constraints.maxHeight);
-      final visual = _visualFor(size);
-      final actionRadius = size.shortestSide < 420 ? 28.0 : 34.0;
-      final topInset = MediaQuery.paddingOf(context).top + 72;
-      final leftOrigin = _anchorFor(size, true, visual);
-      final rightOrigin = _anchorFor(size, false, visual);
-      final leftTouch = _touches.values.where((t) => t.left).firstOrNull;
-      final rightTouch = _touches.values.where((t) => !t.left).firstOrNull;
-      final inset = size.shortestSide < 420 ? 12.0 : 18.0;
-      return Stack(
-        children: [
-          Positioned.fill(
-            top: topInset,
-            child: Listener(
-              behavior: HitTestBehavior.opaque,
-              onPointerDown: (e) => _down(e, size),
-              onPointerMove: _move,
-              onPointerUp: _up,
-              onPointerCancel: _up,
-              child: const SizedBox.expand(),
-            ),
-          ),
-          if (hasMove)
-            _stick(
-              touch: leftTouch,
-              left: true,
-              origin: leftOrigin,
-              settings: settings,
-              visual: visual,
-              enabled: true,
-            ),
-          if (hasAim)
-            _stick(
-              touch: rightTouch,
-              left: false,
-              origin: rightOrigin,
-              settings: settings,
-              visual: visual,
-              enabled: true,
-            ),
-          if (hasMove)
-            Positioned(
-              left: inset + visual / 2 - actionRadius,
-              bottom: inset + visual + 10,
-              child: _ActionButton(
-                radius: actionRadius,
-                onDown: () => widget.session.setInteractHeld(true),
-                onUp: () => widget.session.setInteractHeld(false),
-                child: GameGlyph(GameGlyphType.hand, size: actionRadius * .92, strokeWidth: 1.6),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = Size(constraints.maxWidth, constraints.maxHeight);
+        final visual = _visualFor(size);
+        final actionRadius = size.shortestSide < 420 ? 28.0 : 34.0;
+        final topInset = MediaQuery.paddingOf(context).top + 72;
+        final leftOrigin = _anchorFor(size, true, visual);
+        final rightOrigin = _anchorFor(size, false, visual);
+        final leftTouch = _touches.values.where((t) => t.left).firstOrNull;
+        final rightTouch = _touches.values.where((t) => !t.left).firstOrNull;
+        final inset = size.shortestSide < 420 ? 12.0 : 18.0;
+        return Stack(
+          children: [
+            Positioned.fill(
+              top: topInset,
+              child: Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (e) => _down(e, size),
+                onPointerMove: _move,
+                onPointerUp: _up,
+                onPointerCancel: _up,
+                child: const SizedBox.expand(),
               ),
             ),
-          if (hasAim)
-            Positioned(
-              right: inset + visual / 2 - actionRadius,
-              bottom: inset + visual + 10,
-              child: _ActionButton(
-                radius: actionRadius,
-                onDown: widget.session.pressReload,
-                onUp: () {},
-                child: GameGlyph(GameGlyphType.reload, size: actionRadius * .92, strokeWidth: 1.7),
+            if (hasMove)
+              _stick(
+                touch: leftTouch,
+                left: true,
+                origin: leftOrigin,
+                settings: settings,
+                visual: visual,
+                enabled: true,
               ),
-            ),
-        ],
-      );
-    });
+            if (hasAim)
+              _stick(
+                touch: rightTouch,
+                left: false,
+                origin: rightOrigin,
+                settings: settings,
+                visual: visual,
+                enabled: true,
+              ),
+            if (hasMove)
+              Positioned(
+                left: inset + visual / 2 - actionRadius,
+                bottom: inset + visual + 10,
+                child: _ActionButton(
+                  radius: actionRadius,
+                  onDown: () => widget.session.setInteractHeld(true),
+                  onUp: () => widget.session.setInteractHeld(false),
+                  child: GameGlyph(
+                    GameGlyphType.hand,
+                    size: actionRadius * .92,
+                    strokeWidth: 1.6,
+                  ),
+                ),
+              ),
+            if (hasAim)
+              Positioned(
+                right: inset + visual / 2 - actionRadius,
+                bottom: inset + visual + 10,
+                child: _ActionButton(
+                  radius: actionRadius,
+                  onDown: widget.session.pressReload,
+                  onUp: () {},
+                  child: GameGlyph(
+                    GameGlyphType.reload,
+                    size: actionRadius * .92,
+                    strokeWidth: 1.7,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -973,12 +1102,11 @@ class _ActionButtonState extends State<_ActionButton> {
             shape: BoxShape.circle,
             color: _down ? const Color(0xCC141B22) : const Color(0x99070A0D),
             border: Border.all(
-              color: _down ? AppColors.orange.withValues(alpha: .8) : AppColors.cream.withValues(alpha: .38),
+              color: _down
+                  ? AppColors.orange.withValues(alpha: .8)
+                  : AppColors.cream.withValues(alpha: .38),
               width: 1.4,
             ),
-            boxShadow: const [
-              BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 3)),
-            ],
           ),
           child: Center(child: widget.child),
         ),
@@ -988,7 +1116,12 @@ class _ActionButtonState extends State<_ActionButton> {
 }
 
 class _PauseOverlay extends StatelessWidget {
-  const _PauseOverlay({required this.isHost, required this.onResume, required this.onLobby, required this.onMenu});
+  const _PauseOverlay({
+    required this.isHost,
+    required this.onResume,
+    required this.onLobby,
+    required this.onMenu,
+  });
 
   final bool isHost;
   final VoidCallback onResume;
@@ -1004,17 +1137,40 @@ class _PauseOverlay extends StatelessWidget {
         children: [
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text('وقفة', textAlign: TextAlign.center, style: Theme.of(context).textTheme.displayMedium?.copyWith(fontSize: 50)),
+            child: Text(
+              'وقفة',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.displayMedium
+                  ?.copyWith(fontSize: 50),
+            ),
           ),
           const SizedBox(height: 4),
-          const Text('خذ نفس، الزومبي بيستنوك.', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Cairo', color: AppColors.mutedOnCard)),
+          const Text(
+            'خذ نفس، الزومبي بيستنوك.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontFamily: 'Cairo', color: AppColors.mutedOnCard),
+          ),
           const SizedBox(height: 14),
-          GameButton(label: 'استئناف', glyph: GameGlyphType.play, onPressed: onResume),
+          GameButton(
+            label: 'استئناف',
+            glyph: GameGlyphType.play,
+            onPressed: onResume,
+          ),
           const SizedBox(height: 8),
           if (isHost)
-            GameButton(label: 'خروج للغرفة', glyph: GameGlyphType.users, style: GameButtonStyle.ghost, onPressed: onLobby),
+            GameButton(
+              label: 'خروج للغرفة',
+              glyph: GameGlyphType.users,
+              style: GameButtonStyle.ghost,
+              onPressed: onLobby,
+            ),
           if (isHost) const SizedBox(height: 8),
-          GameButton(label: 'خروج للقائمة', glyph: GameGlyphType.home, style: GameButtonStyle.danger, onPressed: onMenu),
+          GameButton(
+            label: 'خروج للقائمة',
+            glyph: GameGlyphType.home,
+            style: GameButtonStyle.danger,
+            onPressed: onMenu,
+          ),
         ],
       ),
     );
@@ -1047,8 +1203,10 @@ class _ResultsOverlay extends StatelessWidget {
     final title = failure
         ? 'انتهت المحاولة'
         : success
-            ? (state.levelIndex == StoryLevels.maxLevel ? 'النهاية' : 'خلصت المرحلة')
-            : 'انتهت المباراة';
+        ? (state.levelIndex == StoryLevels.maxLevel
+              ? 'النهاية'
+              : 'خلصت المرحلة')
+        : 'انتهت المباراة';
     return _Modal(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1057,28 +1215,45 @@ class _ResultsOverlay extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800, fontSize: 14, color: AppColors.mint),
+            style: const TextStyle(
+              fontFamily: 'Cairo',
+              fontWeight: FontWeight.w800,
+              fontSize: 14,
+              color: AppColors.mint,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             state.resultText.isEmpty ? 'انتهت' : state.resultText,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                  fontSize: state.resultText.length > 18 ? 28 : 44,
-                  color: AppColors.yellow,
-                ),
+              fontSize: state.resultText.length > 18 ? 28 : 44,
+              color: AppColors.yellow,
+            ),
           ),
           if (state.scoreLine.isNotEmpty) ...[
             const SizedBox(height: 4),
             Text(
               state.scoreLine,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700, fontSize: 16, color: AppColors.cream),
+              style: const TextStyle(
+                fontFamily: 'Cairo',
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                color: AppColors.cream,
+              ),
             ),
           ],
           const SizedBox(height: 16),
-          if (story && isHost && success && state.levelIndex < StoryLevels.maxLevel) ...[
-            GameButton(label: 'المرحلة التالية', glyph: GameGlyphType.arrowRight, onPressed: onNext),
+          if (story &&
+              isHost &&
+              success &&
+              state.levelIndex < StoryLevels.maxLevel) ...[
+            GameButton(
+              label: 'المرحلة التالية',
+              glyph: GameGlyphType.arrowRight,
+              onPressed: onNext,
+            ),
             const SizedBox(height: 8),
           ],
           if (story && isHost && failure) ...[
@@ -1096,14 +1271,26 @@ class _ResultsOverlay extends StatelessWidget {
               child: Text(
                 'بانتظار المضيف...',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'Cairo', color: AppColors.mutedOnCard),
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  color: AppColors.mutedOnCard,
+                ),
               ),
             ),
           if (isHost) ...[
-            GameButton(label: 'الغرفة', glyph: GameGlyphType.users, onPressed: onLobby),
+            GameButton(
+              label: 'الغرفة',
+              glyph: GameGlyphType.users,
+              onPressed: onLobby,
+            ),
             const SizedBox(height: 8),
           ],
-          GameButton(label: 'القائمة', glyph: GameGlyphType.home, style: GameButtonStyle.ghost, onPressed: onMenu),
+          GameButton(
+            label: 'القائمة',
+            glyph: GameGlyphType.home,
+            style: GameButtonStyle.ghost,
+            onPressed: onMenu,
+          ),
         ],
       ),
     );
@@ -1132,7 +1319,12 @@ class _BossBar extends StatelessWidget {
           const Text(
             'بوستر امبوستر',
             textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w900, fontSize: 14, color: AppColors.yellow),
+            style: TextStyle(
+              fontFamily: 'Cairo',
+              fontWeight: FontWeight.w900,
+              fontSize: 14,
+              color: AppColors.yellow,
+            ),
           ),
           const SizedBox(height: 4),
           ClipRRect(
@@ -1163,7 +1355,12 @@ class _EscapeChoiceOverlay extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('الهروب', textAlign: TextAlign.center, style: Theme.of(context).textTheme.displayMedium?.copyWith(fontSize: 44)),
+          Text(
+            'الهروب',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.displayMedium
+                ?.copyWith(fontSize: 44),
+          ),
           const SizedBox(height: 6),
           const Text(
             'قدامك طريقين. اختار طريقك.',
@@ -1190,7 +1387,11 @@ class _EscapeChoiceOverlay extends StatelessWidget {
               child: Text(
                 'المضيف بيختار الطريق...',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'Cairo', color: AppColors.cream, fontSize: 16),
+                style: TextStyle(
+                  fontFamily: 'Cairo',
+                  color: AppColors.cream,
+                  fontSize: 16,
+                ),
               ),
             ),
         ],
@@ -1209,9 +1410,21 @@ class _ErrorOverlay extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.wifi_off_rounded, color: AppColors.dangerText, size: 48),
+          const Icon(
+            Icons.wifi_off_rounded,
+            color: AppColors.dangerText,
+            size: 48,
+          ),
           const SizedBox(height: 8),
-          Text(message, textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'Cairo', color: AppColors.cream, fontSize: 18)),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Cairo',
+              color: AppColors.cream,
+              fontSize: 18,
+            ),
+          ),
         ],
       ),
     );
@@ -1235,7 +1448,9 @@ class _Modal extends StatelessWidget {
         ),
         child: SingleChildScrollView(
           child: PanelCard(
-            padding: EdgeInsets.all(MediaQuery.sizeOf(context).height < 420 ? 14 : 20),
+            padding: EdgeInsets.all(
+              MediaQuery.sizeOf(context).height < 420 ? 14 : 20,
+            ),
             child: child,
           ),
         ),
@@ -1265,7 +1480,12 @@ class _HostPausedBanner extends StatelessWidget {
             SizedBox(width: 10),
             Text(
               'المضيف في وضع الإيقاف',
-              style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w900, fontSize: 18, color: AppColors.cream),
+              style: TextStyle(
+                fontFamily: 'Cairo',
+                fontWeight: FontWeight.w900,
+                fontSize: 18,
+                color: AppColors.cream,
+              ),
             ),
           ],
         ),

@@ -83,11 +83,17 @@ class _GlyphPainter extends CustomPainter {
     switch (type) {
       case GameGlyphType.pause:
         canvas.drawRRect(
-          RRect.fromRectAndRadius(const Rect.fromLTWH(6.5, 5, 4, 14), const Radius.circular(1.4)),
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(6.5, 5, 4, 14),
+            const Radius.circular(1.4),
+          ),
           fill,
         );
         canvas.drawRRect(
-          RRect.fromRectAndRadius(const Rect.fromLTWH(13.5, 5, 4, 14), const Radius.circular(1.4)),
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(13.5, 5, 4, 14),
+            const Radius.circular(1.4),
+          ),
           fill,
         );
       case GameGlyphType.play:
@@ -137,44 +143,89 @@ class _GlyphPainter extends CustomPainter {
             ..close(),
           fill,
         );
-        canvas.drawLine(const Offset(5.4, 14.2), const Offset(9.8, 14.2), stroke);
-        canvas.drawLine(const Offset(16.2, 6.4), const Offset(18.1, 6.4), stroke);
+        canvas.drawLine(
+          const Offset(5.4, 14.2),
+          const Offset(9.8, 14.2),
+          stroke,
+        );
+        canvas.drawLine(
+          const Offset(16.2, 6.4),
+          const Offset(18.1, 6.4),
+          stroke,
+        );
       case GameGlyphType.hand:
-        canvas.drawPath(
-          Path()
-            ..moveTo(6.6, 12.2)
-            ..lineTo(6.6, 17.4)
-            ..quadraticBezierTo(6.6, 20.2, 9.4, 20.2)
-            ..lineTo(15.6, 20.2)
-            ..quadraticBezierTo(18.4, 20.2, 18.4, 17.4)
-            ..lineTo(18.4, 10.6),
-          stroke,
+        // Solid open hand, readable at 30 px. The old outline version read as
+        // a rake on the tablet.
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(7.2, 10.6, 9.8, 8.8),
+            const Radius.circular(2.6),
+          ),
+          fill,
         );
-        for (final x in [8.8, 11.8, 14.8, 17.4]) {
-          final top = x == 17.4 ? 8.2 : (x == 14.8 ? 5.4 : 4.6);
-          canvas.drawLine(Offset(x, 12.2), Offset(x, top), stroke);
+        for (final f in <List<double>>[
+          [8.0, 5.2, 2.9, 7.2],
+          [11.2, 4.2, 3.0, 8.2],
+          [14.5, 4.8, 3.0, 7.6],
+          [17.7, 6.8, 2.6, 5.6],
+        ]) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(f[0], f[1], f[2], f[3]),
+              Radius.circular(f[2] / 2),
+            ),
+            fill,
+          );
         }
-        canvas.drawLine(const Offset(6.6, 14.2), const Offset(3.3, 11.6), stroke);
+        canvas.drawLine(
+          const Offset(7.4, 14.4),
+          const Offset(4.2, 11.8),
+          Paint()
+            ..color = color
+            ..strokeWidth = 4.2
+            ..strokeCap = StrokeCap.round,
+        );
       case GameGlyphType.reload:
+        // Circular arrow around an angled magazine with a visible round on
+        // top, so it reads as "reload" even at 28 px.
         canvas.drawArc(
-          const Rect.fromLTWH(3.6, 3.6, 16.8, 16.8),
-          -1.2,
-          4.7,
+          const Rect.fromLTWH(3.2, 3.2, 17.6, 17.6),
+          -1.15,
+          4.9,
           false,
-          stroke,
+          stroke..strokeWidth = 2.7,
         );
         canvas.drawPath(
           Path()
-            ..moveTo(19.1, 4.2)
-            ..lineTo(19.4, 9.2)
-            ..lineTo(14.7, 7.5),
+            ..moveTo(20.2, 4.4)
+            ..lineTo(20.0, 10.6)
+            ..lineTo(14.6, 8.4)
+            ..close(),
+          fill,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(10.1, 8.4)
+            ..lineTo(14.4, 8.4)
+            ..lineTo(13.8, 16.3)
+            ..quadraticBezierTo(12.0, 17.1, 10.2, 16.3)
+            ..close(),
           fill,
         );
         canvas.drawRRect(
-          RRect.fromRectAndRadius(const Rect.fromLTWH(10.1, 9.3, 3.8, 7.0), const Radius.circular(1.2)),
-          stroke,
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(11.1, 5.7, 2.4, 2.7),
+            const Radius.circular(1.2),
+          ),
+          fill,
         );
-        canvas.drawLine(const Offset(10.1, 11.2), const Offset(13.9, 11.2), stroke);
+        canvas.drawLine(
+          const Offset(10.3, 11.2),
+          const Offset(14.2, 11.2),
+          Paint()
+            ..color = const Color(0xFF0A0E13)
+            ..strokeWidth = 1.3,
+        );
       case GameGlyphType.cross:
         final thick = Paint()
           ..color = color
@@ -193,7 +244,11 @@ class _GlyphPainter extends CustomPainter {
             ..close(),
           fill,
         );
-        canvas.drawLine(const Offset(9.8, 19.8), const Offset(14.2, 19.8), stroke);
+        canvas.drawLine(
+          const Offset(9.8, 19.8),
+          const Offset(14.2, 19.8),
+          stroke,
+        );
       case GameGlyphType.skull:
         canvas.drawPath(
           Path()
@@ -219,14 +274,34 @@ class _GlyphPainter extends CustomPainter {
             ..close(),
           fill,
         );
-        canvas.drawLine(const Offset(9.4, 17.0), const Offset(9.4, 19.0), stroke);
+        canvas.drawLine(
+          const Offset(9.4, 17.0),
+          const Offset(9.4, 19.0),
+          stroke,
+        );
         canvas.drawLine(const Offset(12, 17.0), const Offset(12, 19.0), stroke);
-        canvas.drawLine(const Offset(14.6, 17.0), const Offset(14.6, 19.0), stroke);
+        canvas.drawLine(
+          const Offset(14.6, 17.0),
+          const Offset(14.6, 19.0),
+          stroke,
+        );
       case GameGlyphType.users:
         canvas.drawCircle(const Offset(9, 8.4), 3.2, stroke);
         canvas.drawCircle(const Offset(16.6, 9.4), 2.4, stroke);
-        canvas.drawArc(const Rect.fromLTWH(3.0, 12.6, 12.0, 8.4), math.pi, math.pi, false, stroke);
-        canvas.drawArc(const Rect.fromLTWH(12.6, 13.8, 8.2, 6.4), math.pi, math.pi, false, stroke);
+        canvas.drawArc(
+          const Rect.fromLTWH(3.0, 12.6, 12.0, 8.4),
+          math.pi,
+          math.pi,
+          false,
+          stroke,
+        );
+        canvas.drawArc(
+          const Rect.fromLTWH(12.6, 13.8, 8.2, 6.4),
+          math.pi,
+          math.pi,
+          false,
+          stroke,
+        );
       case GameGlyphType.settings:
         canvas.drawCircle(const Offset(12, 12), 3.4, stroke);
         canvas.drawCircle(const Offset(12, 12), 6.8, stroke);
@@ -247,14 +322,31 @@ class _GlyphPainter extends CustomPainter {
           stroke,
         );
       case GameGlyphType.close:
-        canvas.drawLine(const Offset(5.4, 5.4), const Offset(18.6, 18.6), stroke);
-        canvas.drawLine(const Offset(18.6, 5.4), const Offset(5.4, 18.6), stroke);
-      case GameGlyphType.lock:
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(const Rect.fromLTWH(5.0, 10.2, 14.0, 10.4), const Radius.circular(2.4)),
+        canvas.drawLine(
+          const Offset(5.4, 5.4),
+          const Offset(18.6, 18.6),
           stroke,
         );
-        canvas.drawArc(const Rect.fromLTWH(7.8, 3.4, 8.4, 11.2), math.pi, math.pi, false, stroke);
+        canvas.drawLine(
+          const Offset(18.6, 5.4),
+          const Offset(5.4, 18.6),
+          stroke,
+        );
+      case GameGlyphType.lock:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(5.0, 10.2, 14.0, 10.4),
+            const Radius.circular(2.4),
+          ),
+          stroke,
+        );
+        canvas.drawArc(
+          const Rect.fromLTWH(7.8, 3.4, 8.4, 11.2),
+          math.pi,
+          math.pi,
+          false,
+          stroke,
+        );
         canvas.drawCircle(const Offset(12, 15.2), 1.4, fill);
       case GameGlyphType.check:
         canvas.drawPath(
@@ -309,10 +401,26 @@ class _GlyphPainter extends CustomPainter {
             ..close(),
           stroke,
         );
-        canvas.drawArc(const Rect.fromLTWH(2.6, 4.4, 5.2, 6.8), math.pi / 2, math.pi, false, stroke);
-        canvas.drawArc(const Rect.fromLTWH(16.2, 4.4, 5.2, 6.8), -math.pi / 2, math.pi, false, stroke);
+        canvas.drawArc(
+          const Rect.fromLTWH(2.6, 4.4, 5.2, 6.8),
+          math.pi / 2,
+          math.pi,
+          false,
+          stroke,
+        );
+        canvas.drawArc(
+          const Rect.fromLTWH(16.2, 4.4, 5.2, 6.8),
+          -math.pi / 2,
+          math.pi,
+          false,
+          stroke,
+        );
         canvas.drawLine(const Offset(12, 14.6), const Offset(12, 18.4), stroke);
-        canvas.drawLine(const Offset(7.8, 20.2), const Offset(16.2, 20.2), stroke);
+        canvas.drawLine(
+          const Offset(7.8, 20.2),
+          const Offset(16.2, 20.2),
+          stroke,
+        );
       case GameGlyphType.home:
         canvas.drawPath(
           Path()
@@ -377,6 +485,8 @@ class _GlyphPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _GlyphPainter oldDelegate) {
-    return oldDelegate.type != type || oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth;
+    return oldDelegate.type != type ||
+        oldDelegate.color != color ||
+        oldDelegate.strokeWidth != strokeWidth;
   }
 }
