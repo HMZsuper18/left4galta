@@ -13,7 +13,7 @@
     "magazines": 5,
     "pellets": 1,
     "automatic": true,
-    "texture": "weapon_machine.png",
+    "texture": "weapon_ak47.png",
     "tint": [
       230,
       166,
@@ -35,7 +35,7 @@
     "magazines": 5,
     "pellets": 1,
     "automatic": false,
-    "texture": "weapon_silencer.png",
+    "texture": "weapon_awm.png",
     "tint": [
       166,
       204,
@@ -57,7 +57,7 @@
     "magazines": 5,
     "pellets": 1,
     "automatic": true,
-    "texture": "weapon_machine.png",
+    "texture": "weapon_minigun.png",
     "tint": [
       166,
       166,
@@ -79,7 +79,7 @@
     "magazines": 5,
     "pellets": 1,
     "automatic": true,
-    "texture": "weapon_machine.png",
+    "texture": "weapon_mp40.png",
     "tint": [
       242,
       178,
@@ -101,7 +101,7 @@
     "magazines": 5,
     "pellets": 1,
     "automatic": true,
-    "texture": "weapon_machine.png",
+    "texture": "weapon_mp5.png",
     "tint": [
       204,
       204,
@@ -123,7 +123,7 @@
     "magazines": 5,
     "pellets": 1,
     "automatic": false,
-    "texture": "weapon_gun.png",
+    "texture": "weapon_pistol.png",
     "tint": [
       255,
       255,
@@ -145,7 +145,7 @@
     "magazines": 5,
     "pellets": 1,
     "automatic": false,
-    "texture": "weapon_machine.png",
+    "texture": "weapon_rpg7.png",
     "tint": [
       128,
       230,
@@ -167,7 +167,7 @@
     "magazines": 5,
     "pellets": 8,
     "automatic": false,
-    "texture": "weapon_gun.png",
+    "texture": "weapon_shotgun.png",
     "tint": [
       255,
       191,

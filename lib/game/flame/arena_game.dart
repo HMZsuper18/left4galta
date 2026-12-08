@@ -446,7 +446,7 @@ class _PickupView extends PositionComponent {
     canvas.drawImageRect(
       sprite.image,
       sprite.src,
-      Rect.fromCenter(center: Offset.zero, width: 40, height: 24),
+      Rect.fromCenter(center: Offset.zero, width: 46, height: 46),
       paint,
     );
   }

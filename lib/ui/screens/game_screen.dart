@@ -617,12 +617,29 @@ class _Vitals extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const GameGlyph(
-                GameGlyphType.bullet,
-                size: 13,
-                color: AppColors.orange,
-              ),
-              const SizedBox(width: 6),
+              if (weapon != null)
+                Container(
+                  width: 28,
+                  height: 28,
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: const Color(0x14FFFFFF),
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: AppColors.hairline, width: 1),
+                  ),
+                  child: Image.asset(
+                    'assets/sprites/weapons/${weapon!.texture}',
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                )
+              else
+                const GameGlyph(
+                  GameGlyphType.bullet,
+                  size: 13,
+                  color: AppColors.orange,
+                ),
+              const SizedBox(width: 5),
               Directionality(
                 textDirection: TextDirection.ltr,
                 child: Text.rich(
@@ -666,7 +683,8 @@ class _VitalPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      constraints: const BoxConstraints(minHeight: 34),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
         color: AppColors.hudScrim,
         borderRadius: BorderRadius.circular(10),
