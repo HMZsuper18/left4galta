@@ -96,6 +96,7 @@ class PlayerState {
     this.huggedBy = -1,
     this.gasT = 0,
     this.pinT = 0,
+    this.hurtT = 0,
     this.knock = Offset.zero,
     this.lastAttackerPeer = -1,
     this.lastAttackerTeam = -1,
@@ -124,6 +125,10 @@ class PlayerState {
   int huggedBy;
   double gasT;
   double pinT;
+
+  /// Short mercy window after zombie damage, so a ring of zombies cannot
+  /// delete a player in one second. Not sent over the wire: the host owns it.
+  double hurtT;
   Offset knock;
   int lastAttackerPeer;
   int lastAttackerTeam;

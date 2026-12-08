@@ -452,6 +452,7 @@ class GameSimulation {
       if (p.knifeCd > 0) p.knifeCd -= dt;
       if (p.gasT > 0) p.gasT -= dt;
       if (p.pinT > 0) p.pinT -= dt;
+      if (p.hurtT > 0) p.hurtT -= dt;
       if (p.reloadT > 0) {
         p.reloadT -= dt;
         if (p.reloadT <= 0 && p.spare > 0) {
@@ -960,6 +961,12 @@ class GameSimulation {
   void _damagePlayer(PlayerState p, double amount, int sourceTeam, int attackerPeer, bool area, Offset source, String weaponId) {
     if (debugInvincible || p.dead || p.downed) return;
     if (sourceTeam == p.team && !area) return;
+    // A swarm standing on one player used to land every bite on the same
+    // tick and delete a full health bar in about two seconds. A short mercy
+    // window keeps one zombie ring threatening without being instant death.
+    // PvP shots are not affected.
+    if (sourceTeam < 0 && p.hurtT > 0) return;
+    if (sourceTeam < 0) p.hurtT = .5;
     p.hp -= amount;
     p.lastAttackerPeer = attackerPeer;
     p.lastAttackerTeam = sourceTeam;

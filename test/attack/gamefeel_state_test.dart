@@ -467,4 +467,36 @@ void main() {
       expect(player.ammo, 7, reason: 'stale snapshot rewound ammo to ${player.ammo}');
     });
   });
+
+  group('swarm damage mercy window', () {
+    test('a ring of bites on one tick lands once', () {
+      GameSimulation.debugInvincible = false;
+      final sim = simulation();
+      sim.state.spawnT = 999;
+      final player = sim.state.players[1]!;
+      player.maxHp = 100;
+      player.hp = 100;
+
+      for (var i = 0; i < 5; i++) {
+        sim.debugDamagePlayer(1, 8);
+      }
+
+      expect(player.hp, 92, reason: 'five simultaneous bites dealt ${100 - player.hp} damage');
+    });
+
+    test('the next bite after the window lands', () {
+      GameSimulation.debugInvincible = false;
+      final sim = simulation();
+      sim.state.spawnT = 999;
+      final player = sim.state.players[1]!;
+      player.maxHp = 100;
+      player.hp = 100;
+
+      sim.debugDamagePlayer(1, 8);
+      sim.update(.6);
+      sim.debugDamagePlayer(1, 8);
+
+      expect(player.hp, 84, reason: 'bite after the mercy window was ignored');
+    });
+  });
 }
