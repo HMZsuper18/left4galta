@@ -6,7 +6,7 @@ All art here is original to Left 4 Galta. The Bon Bon mini-game was used only as
 
 - 512 x 512 RGBA PNG.
 - Facing +X. The game rotates the sprite to the aim angle.
-- True overhead construction: the head sits on the pivot, shoulders and body are centred around it, and the face is a forward wedge, not a profile.
+- True overhead construction: the head sits on the pivot, shoulders and body are centred around it, and the top of the head is hair/helmet with only a visor, cap brim or forehead at the front. No profile face.
 - No baked shadow, team ring or muzzle flash.
 - Content stays inside a 440 px safe circle (x 36-476).
 

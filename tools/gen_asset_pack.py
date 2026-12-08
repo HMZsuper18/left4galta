@@ -145,13 +145,19 @@ def player(path, shirt, shirt_dark, pants, skin, hair, accent,
     # Ears at the sides of the head.
     ell(d, [222, 166, 254, 198], skin, width=5)
     ell(d, [222, 314, 254, 346], skin, width=5)
-    # Face wedge.
-    ell(d, [300, 210, 340, 302], skin, width=5)
-    ell(d, [310, 224, 324, 238], fill=(36, 30, 26, 255), outline=None, width=0)
-    ell(d, [310, 274, 324, 288], fill=(36, 30, 26, 255), outline=None, width=0)
-    d.line([p(308), p(214), p(326), p(212)], fill=ink, width=p(4))
-    d.line([p(308), p(298), p(326), p(300)], fill=ink, width=p(4))
-    d.line([p(326), p(248), p(338), p(248)], fill=(112, 62, 54, 255), width=p(4))
+    # Top-down head reads: a visor, cap brim or forehead at the front. No
+    # profile eyes or mouth, so 90/180/270 stay upright.
+    if helmet:
+        rr(d, [304, 216, 344, 296], 8, (26, 34, 36, 255), width=5)
+        rr(d, [312, 232, 332, 250], 4, (126, 208, 218, 255), width=3)
+        rr(d, [312, 262, 332, 280], 4, (126, 208, 218, 255), width=3)
+    elif cap:
+        rr(d, [308, 224, 350, 288], 7, cap, width=5)
+        ell(d, [330, 240, 350, 272], skin, width=4)
+        d.line([p(312), p(254), p(342), p(254)], fill=(20, 24, 28, 150), width=p(3))
+    else:
+        ell(d, [318, 236, 346, 276], skin, width=4)
+        d.line([p(314), p(254), p(340), p(254)], fill=(80, 48, 42, 180), width=p(3))
 
     # Cap / helmet details sit over the back of the head.
     if helmet:
@@ -230,20 +236,20 @@ def zombie(path, skin, shirt, dark, bulky=1.0, armored=False, bloated=False,
     # Head on the pivot, with two forward eyes instead of a profile face.
     hx, hy = 256, 256
     ell(d, [hx - head_r, hy - head_r, hx + head_r, hy + head_r], skin, width=11)
-    ell(d, [hx + head_r - 32, hy - 40, hx + head_r + 8, hy + 40], skin, width=6)
-    d.ellipse(box([hx + head_r - 4, hy - 30, hx + head_r + 14, hy - 12]), fill=(228, 52, 46, 255))
-    d.ellipse(box([hx + head_r - 4, hy + 12, hx + head_r + 14, hy + 30]), fill=(228, 52, 46, 255))
-    d.ellipse(box([hx + head_r + 2, hy - 25, hx + head_r + 8, hy - 19]), fill=(255, 240, 200, 255))
-    d.ellipse(box([hx + head_r + 2, hy + 17, hx + head_r + 8, hy + 23]), fill=(255, 240, 200, 255))
+    # Top-down head: eyes sit at the front edge; no profile jaw or cheek.
+    d.ellipse(box([hx + head_r - 8, hy - 28, hx + head_r + 14, hy - 6]), fill=(228, 52, 46, 255))
+    d.ellipse(box([hx + head_r - 8, hy + 8, hx + head_r + 14, hy + 30]), fill=(228, 52, 46, 255))
+    d.ellipse(box([hx + head_r, hy - 22, hx + head_r + 7, hy - 15]), fill=(255, 240, 200, 255))
+    d.ellipse(box([hx + head_r, hy + 14, hx + head_r + 7, hy + 21]), fill=(255, 240, 200, 255))
     if screamer:
-        ell(d, [hx + head_r - 2, hy - 18, hx + head_r + 26, hy + 26], (54, 20, 24, 255), width=5)
+        ell(d, [hx + head_r - 4, hy - 16, hx + head_r + 30, hy + 18], (54, 20, 24, 255), width=5)
         for i in range(4):
-            d.rectangle(box([hx + head_r + 4 + i * 7, hy - 12, hx + head_r + 8 + i * 7, hy - 2]),
+            d.rectangle(box([hx + head_r + 2 + i * 7, hy - 10, hx + head_r + 6 + i * 7, hy - 1]),
                         fill=(240, 232, 210, 255))
     else:
-        d.line([p(hx + head_r + 2), p(hy - 8), p(hx + head_r + 24), p(hy - 6)], fill=(54, 20, 24, 255), width=p(5))
+        d.line([p(hx + head_r), p(hy - 10), p(hx + head_r + 26), p(hy - 8)], fill=(54, 20, 24, 255), width=p(5))
         for i in range(3):
-            d.line([p(hx + head_r + 4 + i * 7), p(hy - 8), p(hx + head_r + 8 + i * 7), p(hy + 2)],
+            d.line([p(hx + head_r + 2 + i * 7), p(hy - 9), p(hx + head_r + 6 + i * 7), p(hy + 1)],
                    fill=(240, 232, 210, 255), width=p(3))
 
     if runner:
