@@ -12,11 +12,31 @@ versionCode). History starts at 0.2.0: earlier local iterations were not tracked
 
 ### Added
 
-- Repository hygiene: `LICENSE` (GPL-3.0-or-later), `THIRD_PARTY_NOTICES.md`, rewritten
-  `README.md`, `CHANGELOG.md` and a hardened `.gitignore` that keeps keystores, local SDK paths,
-  `.env` files and distribution artifacts out of version control.
-- Initial tracked history; `pubspec.lock` committed for the application.
-- Release keystore configuration via `android/key.properties` (stored outside version control).
+- Galta Arcade icon kit (chunky cream/ink icons) for pause, interact, reload, fire, settings,
+  back and close, plus a frame-cropped weapon thumbnail widget.
+- Game-feel regression suite: stick origin, multi-touch, aim authority, auto-reload, semi-auto
+  cadence, pickup lifetime and snapshot ordering.
+
+### Fixed
+
+- Controls: the joystick now floats to the pointer-down point instead of measuring from a fixed
+  corner; full speed arrives at the visual rim; a 14% dead zone; pointer moves no longer rebuild
+  the whole control Stack; action buttons react on pointer-down; pause resume is instant.
+- Rotation: local aim is applied every frame on host and guest, with light guest position
+  prediction; a guest no longer waits for the 15 Hz snapshot to turn.
+- Shooting and reloading: an empty magazine auto-reloads while the trigger is held; semi-autos
+  fire once per push; a completely dry weapon falls back to the knife; the gun no longer vanishes
+  after its last round; a reload progress bar appears above the vitals.
+- Weapons: interacting with nothing no longer drops the equipped gun; dropped weapons keep their
+  loaded rounds and five spare magazines, never expire, and are consumed when picked up; death
+  drops the weapon for a partner; map pickups are spread around the arena instead of a row
+  through the solo spawn.
+- Performance: floor and walls are baked into one image; character sprites are pre-scaled to
+  128/160 px and weapons to 96 px; the alive horde is capped at 40; audio effects are throttled;
+  player and zombie draw sizes increased.
+- Simulation speed: the host steps by real elapsed time, clamped to 50 ms, once per timer tick
+  instead of replaying up to six fixed steps under jank.
+- Android: activity locked to landscape and marked non-resizable.
 
 ### Notes
 

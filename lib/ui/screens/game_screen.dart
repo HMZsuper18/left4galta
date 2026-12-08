@@ -22,6 +22,7 @@ import '../../theme/app_colors.dart';
 import '../widgets/game_button.dart';
 import '../widgets/game_glyph.dart';
 import '../widgets/panel_card.dart';
+import '../widgets/weapon_icon.dart';
 import 'home_screen.dart';
 import 'lobby_screen.dart';
 
@@ -455,6 +456,11 @@ class _Hud extends StatelessWidget {
     final weapon = local == null
         ? null
         : GameData.instance.weapons[local.gunId];
+    final reloadTime = weapon?.reloadTime ?? 0;
+    final reloadT = local?.reloadT ?? 0;
+    final reloading = reloadT > 0 && reloadTime > 0;
+    final reloadFrac =
+        reloading ? (1 - reloadT / reloadTime).clamp(0.0, 1.0) : 0.0;
     final players = state.players.values.toList()
       ..sort((a, b) => a.id.compareTo(b.id));
     return SafeArea(
@@ -481,12 +487,12 @@ class _Hud extends StatelessWidget {
                   right: 0,
                   top: 0,
                   child: _ActionButton(
-                    radius: compact ? 21 : 23,
+                    radius: compact ? 24 : 26,
                     onDown: onPause,
                     onUp: () {},
                     child: GameGlyph(
                       GameGlyphType.pause,
-                      size: compact ? 19 : 21,
+                      size: compact ? 20 : 22,
                     ),
                   ),
                 ),
@@ -498,6 +504,13 @@ class _Hud extends StatelessWidget {
                     child: _Vitals(local: local, weapon: weapon),
                   ),
                 ),
+                if (reloading)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: compact ? 43 : 49,
+                    child: Center(child: _ReloadBar(progress: reloadFrac)),
+                  ),
               ],
             );
           },
@@ -538,8 +551,9 @@ class _ObjectiveChip extends StatelessWidget {
         children: [
           const GameGlyph(
             GameGlyphType.target,
-            size: 13,
+            size: 16,
             color: AppColors.orange,
+            strokeWidth: 2.0,
           ),
           const SizedBox(width: 6),
           Text(
@@ -567,6 +581,37 @@ class _ObjectiveChip extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _ReloadBar extends StatelessWidget {
+  const _ReloadBar({required this.progress});
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 96,
+      height: 4,
+      decoration: BoxDecoration(
+        color: const Color(0xAA070A0D),
+        borderRadius: BorderRadius.circular(2),
+        border: Border.all(color: AppColors.hairline, width: .6),
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: progress.clamp(0.0, 1.0),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.orange,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -619,19 +664,15 @@ class _Vitals extends StatelessWidget {
             children: [
               if (weapon != null)
                 Container(
-                  width: 28,
-                  height: 28,
+                  width: 30,
+                  height: 30,
                   padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
-                    color: const Color(0x14FFFFFF),
-                    borderRadius: BorderRadius.circular(5),
-                    border: Border.all(color: AppColors.hairline, width: 1),
+                    color: const Color(0xFFEADAB8),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: const Color(0xFF2A2118), width: 1.2),
                   ),
-                  child: Image.asset(
-                    'assets/sprites/weapons/${weapon!.texture}',
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.medium,
-                  ),
+                  child: WeaponIcon(weapon!.id, size: 25),
                 )
               else
                 const GameGlyph(
@@ -783,19 +824,26 @@ class _StickTouch {
 class _ControlsState extends State<_Controls> {
   final Map<int, _StickTouch> _touches = {};
   bool _firing = false;
-  Timer? _fireTimer;
+  bool _singleLatch = false;
+
+  final ValueNotifier<int> _stickRevision = ValueNotifier(0);
 
   @override
   void dispose() {
-    _fireTimer?.cancel();
+    _stickRevision.dispose();
     widget.session.setShootHeld(false);
     widget.session.setMove(Offset.zero);
     widget.session.setAim(Offset.zero);
     super.dispose();
   }
 
-  double _visualFor(Size size) => size.shortestSide < 420 ? 128 : 156;
-  double _inputFor(Size size) => _visualFor(size) * .44;
+  double _visualFor(Size size) {
+    final scale =
+        context.read<SettingsStore>().joystickScale.clamp(.7, 1.4).toDouble();
+    return (size.shortestSide < 420 ? 122 : 150) * scale;
+  }
+
+  double _inputFor(Size size) => _visualFor(size) * .5;
 
   Offset _anchorFor(Size size, bool left, double visual) {
     final inset = size.shortestSide < 420 ? 12.0 : 18.0;
@@ -814,7 +862,7 @@ class _ControlsState extends State<_Controls> {
     for (final touch in _touches.values) {
       var v = touch.current / input;
       if (v.distance > 1) v = v / v.distance;
-      if (v.distance < .12) v = Offset.zero;
+      if (v.distance < .14) v = Offset.zero;
       if (touch.left) {
         move = v;
       } else {
@@ -825,32 +873,33 @@ class _ControlsState extends State<_Controls> {
     if (role == 'full' || role == 'gunner') {
       widget.session.setAim(aim * settings.aimSensitivity);
       final p = widget.session.state.localPlayer;
+      final canAct = p != null && !p.dead && !p.downed;
+      // Aim past the fire gate shoots. The gate no longer checks ammo: an
+      // empty magazine must still pull the trigger so the simulation can
+      // reload it, otherwise the gun appears to stop working.
       final firing =
-          settings.autoFire &&
-          aim.distance > .55 &&
-          p != null &&
-          !p.dead &&
-          !p.downed &&
-          p.ammo > 0;
+          settings.autoFire && aim.distance > .42 && canAct;
       if (firing != _firing) {
         _firing = firing;
-        _fireTimer?.cancel();
-        _fireTimer = null;
         if (firing) {
-          // setShootHeld marks one trigger press. Semi-automatic weapons need
-          // a fresh press per shot, so keep pulsing below the weapon cadence.
+          // Automatic weapons read the held shoot flag. Semi-automatics get
+          // one press per push because the input is not re-pulsed.
           widget.session.setShootHeld(true);
-          _fireTimer = Timer.periodic(const Duration(milliseconds: 90), (_) {
-            if (!_firing) return;
-            final live = widget.session.state.localPlayer;
-            if (live != null && live.ammo > 0 && !live.dead && !live.downed) {
-              widget.session.setShootHeld(true);
-            }
-          });
         } else {
           widget.session.setShootHeld(false);
         }
-        if (mounted) setState(() {});
+        _stickRevision.value++;
+      } else if (!settings.autoFire) {
+        // Single-shot mode: one trigger pulse per push, not a held burst.
+        final hot = aim.distance > .42 && canAct;
+        if (hot && !_singleLatch) {
+          _singleLatch = true;
+          widget.session.setShootHeld(true);
+          _stickRevision.value++;
+        } else if (!hot && _singleLatch) {
+          _singleLatch = false;
+          widget.session.setShootHeld(false);
+        }
       }
     }
   }
@@ -865,13 +914,19 @@ class _ControlsState extends State<_Controls> {
     if (!allowed) return;
     if (_touches.values.any((t) => t.left == left)) return;
     final visual = _visualFor(size);
-    setState(
-      () => _touches[e.pointer] = _StickTouch(
-        e.pointer,
-        _anchorFor(size, left, visual),
-        left,
-      ),
+    // Float the stick under the thumb. A fixed corner base made every touch
+    // start at full deflection because the delta was measured from the
+    // corner, not from the finger.
+    final margin = visual / 2 + 4;
+    final topInset = MediaQuery.paddingOf(context).top + 72;
+    final origin = Offset(
+      e.localPosition.dx.clamp(margin, size.width - margin).toDouble(),
+      (e.localPosition.dy + topInset)
+          .clamp(margin, size.height - margin)
+          .toDouble(),
     );
+    _touches[e.pointer] = _StickTouch(e.pointer, origin, left);
+    _stickRevision.value++;
     _sync();
   }
 
@@ -879,16 +934,17 @@ class _ControlsState extends State<_Controls> {
     final touch = _touches[e.pointer];
     if (touch == null) return;
     final input = _inputFor(MediaQuery.sizeOf(context));
-    var delta = e.position - touch.origin;
+    final topInset = MediaQuery.paddingOf(context).top + 72;
+    var delta = (e.localPosition + Offset(0, topInset)) - touch.origin;
     if (delta.distance > input) delta = delta / delta.distance * input;
     touch.current = delta;
-    setState(() {});
+    _stickRevision.value++;
     _sync();
   }
 
   void _up(PointerEvent e) {
     if (_touches.remove(e.pointer) == null) return;
-    setState(() {});
+    _stickRevision.value++;
     _sync();
   }
 
@@ -911,13 +967,14 @@ class _ControlsState extends State<_Controls> {
                 (active ? 1.0 : .82))
             .clamp(.14, .82);
     final accent = left ? AppColors.mint : AppColors.orange;
-    final knob = visual * .43;
-    final travel = visual * .33;
+    final knob = visual * .40;
+    final travel = input - knob / 2;
+    final center = touch?.origin ?? origin;
     final firing = !left && _firing;
     if (!enabled) return const SizedBox.shrink();
     return Positioned(
-      left: origin.dx - visual / 2,
-      top: origin.dy - visual / 2,
+      left: center.dx - visual / 2,
+      top: center.dy - visual / 2,
       child: IgnorePointer(
         child: SizedBox(
           width: visual,
@@ -930,8 +987,8 @@ class _ControlsState extends State<_Controls> {
                   shape: BoxShape.circle,
                   color: AppColors.ink.withValues(alpha: baseAlpha * .58),
                   border: Border.all(
-                    color: AppColors.cream.withValues(alpha: baseAlpha * .55),
-                    width: 1.5,
+                    color: AppColors.cream.withValues(alpha: baseAlpha * .95),
+                    width: 2.0,
                   ),
                 ),
               ),
@@ -941,11 +998,23 @@ class _ControlsState extends State<_Controls> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: Colors.white.withValues(alpha: baseAlpha * .13),
-                    width: 1,
+                    color: Colors.white.withValues(alpha: baseAlpha * .24),
+                    width: 1.2,
                   ),
                 ),
               ),
+              if (!left && active)
+                Container(
+                  width: input * 2 * .42,
+                  height: input * 2 * .42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppColors.orange.withValues(alpha: .42),
+                      width: 1.4,
+                    ),
+                  ),
+                ),
               if (firing)
                 Container(
                   decoration: BoxDecoration(
@@ -977,7 +1046,7 @@ class _ControlsState extends State<_Controls> {
                       color: AppColors.cream.withValues(
                         alpha: active ? 1 : .78,
                       ),
-                      strokeWidth: 1.6,
+                      strokeWidth: 2.2,
                     ),
                   ),
                 ),
@@ -999,12 +1068,9 @@ class _ControlsState extends State<_Controls> {
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
         final visual = _visualFor(size);
-        final actionRadius = size.shortestSide < 420 ? 28.0 : 34.0;
-        final topInset = MediaQuery.paddingOf(context).top + 72;
-        final leftOrigin = _anchorFor(size, true, visual);
+        final actionRadius = size.shortestSide < 420 ? 30.0 : 36.0;
+        final topInset = MediaQuery.paddingOf(context).top + 72;        final leftOrigin = _anchorFor(size, true, visual);
         final rightOrigin = _anchorFor(size, false, visual);
-        final leftTouch = _touches.values.where((t) => t.left).firstOrNull;
-        final rightTouch = _touches.values.where((t) => !t.left).firstOrNull;
         final inset = size.shortestSide < 420 ? 12.0 : 18.0;
         return Stack(
           children: [
@@ -1019,28 +1085,41 @@ class _ControlsState extends State<_Controls> {
                 child: const SizedBox.expand(),
               ),
             ),
-            if (hasMove)
-              _stick(
-                touch: leftTouch,
-                left: true,
-                origin: leftOrigin,
-                settings: settings,
-                visual: visual,
-                enabled: true,
-              ),
-            if (hasAim)
-              _stick(
-                touch: rightTouch,
-                left: false,
-                origin: rightOrigin,
-                settings: settings,
-                visual: visual,
-                enabled: true,
-              ),
+            ValueListenableBuilder<int>(
+              valueListenable: _stickRevision,
+              builder: (context, value, child) {
+                final leftTouch =
+                    _touches.values.where((t) => t.left).firstOrNull;
+                final rightTouch =
+                    _touches.values.where((t) => !t.left).firstOrNull;
+                return Stack(
+                  children: [
+                    if (hasMove)
+                      _stick(
+                        touch: leftTouch,
+                        left: true,
+                        origin: leftOrigin,
+                        settings: settings,
+                        visual: visual,
+                        enabled: true,
+                      ),
+                    if (hasAim)
+                      _stick(
+                        touch: rightTouch,
+                        left: false,
+                        origin: rightOrigin,
+                        settings: settings,
+                        visual: visual,
+                        enabled: true,
+                      ),
+                  ],
+                );
+              },
+            ),
             if (hasMove)
               Positioned(
-                left: inset + visual / 2 - actionRadius,
-                bottom: inset + visual + 10,
+                left: inset + visual + 12,
+                bottom: inset + 60,
                 child: _ActionButton(
                   radius: actionRadius,
                   onDown: () => widget.session.setInteractHeld(true),
@@ -1054,8 +1133,8 @@ class _ControlsState extends State<_Controls> {
               ),
             if (hasAim)
               Positioned(
-                right: inset + visual / 2 - actionRadius,
-                bottom: inset + visual + 10,
+                right: inset + visual + 12,
+                bottom: inset + 60,
                 child: _ActionButton(
                   radius: actionRadius,
                   onDown: widget.session.pressReload,
@@ -1096,16 +1175,19 @@ class _ActionButtonState extends State<_ActionButton> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) {
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (_) {
         setState(() => _down = true);
         widget.onDown();
       },
-      onTapUp: (_) {
+      onPointerUp: (_) {
+        if (!_down) return;
         setState(() => _down = false);
         widget.onUp();
       },
-      onTapCancel: () {
+      onPointerCancel: (_) {
+        if (!_down) return;
         setState(() => _down = false);
         widget.onUp();
       },
@@ -1169,10 +1251,14 @@ class _PauseOverlay extends StatelessWidget {
             style: TextStyle(fontFamily: 'Cairo', color: AppColors.mutedOnCard),
           ),
           const SizedBox(height: 14),
-          GameButton(
-            label: 'استئناف',
-            glyph: GameGlyphType.play,
-            onPressed: onResume,
+          Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: (_) => onResume(),
+            child: GameButton(
+              label: 'استئناف',
+              glyph: GameGlyphType.play,
+              onPressed: onResume,
+            ),
           ),
           const SizedBox(height: 8),
           if (isHost)

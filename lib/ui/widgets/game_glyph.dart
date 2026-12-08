@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'galta_icons.dart';
+
 /// Original line-art icon set used by the game UI.
 ///
 /// The shapes are deliberately drawn here instead of using Material icons so
@@ -50,6 +52,17 @@ class GameGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final galta = switch (type) {
+      GameGlyphType.pause => 'pause',
+      GameGlyphType.hand => 'interact',
+      GameGlyphType.reload => 'reload',
+      GameGlyphType.fire => 'fire',
+      GameGlyphType.settings => 'settings',
+      GameGlyphType.back => 'back',
+      GameGlyphType.close => 'close',
+      _ => null,
+    };
+    if (galta != null) return GaltaIcon(galta, size: size);
     return CustomPaint(
       size: Size.square(size),
       painter: _GlyphPainter(type, color, strokeWidth),
@@ -154,77 +167,125 @@ class _GlyphPainter extends CustomPainter {
           stroke,
         );
       case GameGlyphType.hand:
-        // Solid open hand, readable at 30 px. The old outline version read as
-        // a rake on the tablet.
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            const Rect.fromLTWH(7.2, 10.6, 9.8, 8.8),
-            const Radius.circular(2.6),
-          ),
-          fill,
-        );
-        for (final f in <List<double>>[
-          [8.0, 5.2, 2.9, 7.2],
-          [11.2, 4.2, 3.0, 8.2],
-          [14.5, 4.8, 3.0, 7.6],
-          [17.7, 6.8, 2.6, 5.6],
-        ]) {
-          canvas.drawRRect(
+        // Solid gloved hand with an ink outline. The outline is what makes it
+        // read as game art instead of a thin app glyph at thumb size.
+        var merged = Path()
+          ..addRRect(
             RRect.fromRectAndRadius(
-              Rect.fromLTWH(f[0], f[1], f[2], f[3]),
-              Radius.circular(f[2] / 2),
+              const Rect.fromLTWH(7.0, 10.2, 10.2, 9.2),
+              const Radius.circular(3.0),
             ),
-            fill,
+          );
+        for (final f in <List<double>>[
+          [7.6, 4.6, 3.2, 8.0],
+          [11.0, 3.4, 3.3, 9.0],
+          [14.5, 4.2, 3.2, 8.2],
+          [17.8, 6.4, 2.9, 6.0],
+        ]) {
+          merged = Path.combine(
+            PathOperation.union,
+            merged,
+            Path()
+              ..addRRect(
+                RRect.fromRectAndRadius(
+                  Rect.fromLTWH(f[0], f[1], f[2], f[3]),
+                  Radius.circular(f[2] / 2),
+                ),
+              ),
           );
         }
-        canvas.drawLine(
-          const Offset(7.4, 14.4),
-          const Offset(4.2, 11.8),
+        merged = Path.combine(
+          PathOperation.union,
+          merged,
+          Path()
+            ..addRRect(
+              RRect.fromRectAndRadius(
+                const Rect.fromLTWH(2.6, 9.6, 6.4, 4.2),
+                const Radius.circular(2.1),
+              ),
+            ),
+        );
+        canvas.drawPath(
+          merged,
           Paint()
-            ..color = color
-            ..strokeWidth = 4.2
+            ..color = const Color(0xFF0A0E13)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.6
+            ..strokeJoin = StrokeJoin.round,
+        );
+        canvas.drawPath(merged, fill);
+        canvas.drawLine(
+          const Offset(8.2, 16.6),
+          const Offset(16.0, 16.6),
+          Paint()
+            ..color = const Color(0x5510151B)
+            ..strokeWidth = 1.2
             ..strokeCap = StrokeCap.round,
         );
       case GameGlyphType.reload:
         // Circular arrow around an angled magazine with a visible round on
-        // top, so it reads as "reload" even at 28 px.
+        // top. Chunky ink outline and a wide arc so it reads as a game icon,
+        // not a thin system refresh glyph.
+        final ink = Paint()
+          ..color = const Color(0xFF0A0E13)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.0
+          ..strokeCap = StrokeCap.round;
+        const arcRect = Rect.fromLTWH(3.2, 3.2, 17.6, 17.6);
+        canvas.drawArc(arcRect, -1.15, 4.9, false, ink);
         canvas.drawArc(
-          const Rect.fromLTWH(3.2, 3.2, 17.6, 17.6),
+          arcRect,
           -1.15,
           4.9,
           false,
-          stroke..strokeWidth = 2.7,
+          Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.6
+            ..strokeCap = StrokeCap.round,
         );
+        final arrow = Path()
+          ..moveTo(21.4, 2.8)
+          ..lineTo(22.1, 10.6)
+          ..lineTo(14.2, 8.2)
+          ..close();
         canvas.drawPath(
-          Path()
-            ..moveTo(20.2, 4.4)
-            ..lineTo(20.0, 10.6)
-            ..lineTo(14.6, 8.4)
-            ..close(),
-          fill,
+          arrow,
+          Paint()
+            ..color = const Color(0xFF0A0E13)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3.0
+            ..strokeJoin = StrokeJoin.round,
         );
+        canvas.drawPath(arrow, fill);
+        final mag = Path()
+          ..moveTo(9.5, 8.2)
+          ..lineTo(14.8, 8.2)
+          ..lineTo(14.0, 17.0)
+          ..quadraticBezierTo(12.0, 18.0, 10.0, 17.0)
+          ..close();
         canvas.drawPath(
-          Path()
-            ..moveTo(10.1, 8.4)
-            ..lineTo(14.4, 8.4)
-            ..lineTo(13.8, 16.3)
-            ..quadraticBezierTo(12.0, 17.1, 10.2, 16.3)
-            ..close(),
-          fill,
+          mag,
+          Paint()
+            ..color = const Color(0xFF0A0E13)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.6
+            ..strokeJoin = StrokeJoin.round,
         );
+        canvas.drawPath(mag, fill);
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            const Rect.fromLTWH(11.1, 5.7, 2.4, 2.7),
-            const Radius.circular(1.2),
+            const Rect.fromLTWH(10.7, 5.1, 2.8, 3.2),
+            const Radius.circular(1.3),
           ),
           fill,
         );
         canvas.drawLine(
-          const Offset(10.3, 11.2),
-          const Offset(14.2, 11.2),
+          const Offset(10.6, 11.2),
+          const Offset(14.0, 11.2),
           Paint()
             ..color = const Color(0xFF0A0E13)
-            ..strokeWidth = 1.3,
+            ..strokeWidth = 1.6,
         );
       case GameGlyphType.cross:
         final thick = Paint()

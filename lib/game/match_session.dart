@@ -97,6 +97,16 @@ class MatchSession extends ChangeNotifier {
   InputState _input = const InputState();
   bool _shootHeld = false;
   bool _interactHeld = false;
+  DateTime _lastHostTick = DateTime.now();
+
+  /// The input the local player is holding right now. The renderer uses this
+  /// to rotate the local pawn immediately instead of waiting for the next
+  /// 15 Hz snapshot (which reads as a stuttering aim stick on a guest).
+  Offset get localMove => _input.move;
+  Offset get localAim => _input.aim;
+  bool get localFiring => _shootHeld;
+  bool get localReloading => _input.reload;
+  bool get localInteracting => _interactHeld;
 
   String get localRole {
     for (final assignment in config.assignments) {
@@ -204,13 +214,13 @@ class MatchSession extends ChangeNotifier {
         _socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, udpPort);
         _socket!.broadcastEnabled = true;
         _socket!.listen(_onHostPacket);
+        _lastHostTick = DateTime.now();
         _loop = Timer.periodic(const Duration(milliseconds: 16), (_) => _hostTick());
-        _snapshotTimer = Timer.periodic(const Duration(milliseconds: 66), (_) => _sendSnapshot());
-      } else {
+        _snapshotTimer = Timer.periodic(const Duration(milliseconds: 66), (_) => _sendSnapshot());      } else {
         _socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
         _hostAddress = InternetAddress(host);
         _socket!.listen(_onClientPacket);
-        _loop = Timer.periodic(const Duration(milliseconds: 33), (_) => _sendInput());
+        _loop = Timer.periodic(const Duration(milliseconds: 20), (_) => _sendInput());
         _lastSnapshotAt = DateTime.now();
         _watchdog = Timer.periodic(const Duration(seconds: 1), (_) => _checkHostAlive());
       }
@@ -230,6 +240,7 @@ class MatchSession extends ChangeNotifier {
       interact: _interactHeld,
       interactPressed: _input.interactPressed,
     );
+    _predictLocalAim(value, _input.aim);
   }
 
   void setAim(Offset value) {
@@ -242,6 +253,20 @@ class MatchSession extends ChangeNotifier {
       interact: _interactHeld,
       interactPressed: _input.interactPressed,
     );
+    _predictLocalAim(_input.move, value);
+  }
+
+  /// A guest should see its own pawn face the stick immediately, not at the
+  /// next 15 Hz snapshot. The host stays authoritative and corrects this.
+  void _predictLocalAim(Offset move, Offset aim) {
+    if (isHost) return;
+    final player = state.localPlayer;
+    if (player == null) return;
+    if (aim.distance > .12) {
+      player.aim = aim / aim.distance;
+    } else if (move.distance > .12) {
+      player.aim = move / move.distance;
+    }
   }
 
   void setShootHeld(bool value) {
@@ -307,8 +332,11 @@ class MatchSession extends ChangeNotifier {
   }
 
   void _hostTick() {
-    if (_simulation == null || paused) return;
     final now = DateTime.now();
+    if (_simulation == null || paused) {
+      _lastHostTick = now;
+      return;
+    }
     for (final peer in _inputSeen.keys.toList()) {
       if (now.difference(_inputSeen[peer]!) <= const Duration(milliseconds: 400)) continue;
       // A locked phone or a Wi-Fi drop must not leave move/shoot held forever.
@@ -316,7 +344,15 @@ class MatchSession extends ChangeNotifier {
       _inputSeen.remove(peer);
     }
     _simulation!.setInput(localPeerId, _consumeInput());
-    _simulation!.update(.016);
+    // Step once with real elapsed time. Running up to six fixed 1/60 steps per
+    // late 16 ms timer made a janky frame even more expensive (a feedback
+    // loop) and pinned the UI isolate. A single clamped step keeps wall-clock
+    // speed without multiplying work under load.
+    var elapsed = now.difference(_lastHostTick).inMicroseconds / 1000000.0;
+    _lastHostTick = now;
+    if (elapsed <= 0) return;
+    if (elapsed > .05) elapsed = .05;
+    _simulation!.update(elapsed);
   }
 
   void _sendSnapshot() {

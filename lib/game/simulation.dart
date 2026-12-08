@@ -487,9 +487,13 @@ class GameSimulation {
       }
       final weapon = GameData.instance.weapons[p.gunId];
       if (weapon != null) {
-        if (weapon.automatic ? input.shoot : input.shootPressed) {
-          _tryFire(p, weapon);
+        // A magazine that runs dry while the trigger is held reloads itself.
+        // Otherwise the gun looks broken until the player finds the button.
+        if (p.ammo <= 0 && p.spare > 0 && p.reloadT <= 0) {
+          _tryReload(p, weapon);
         }
+        final wantsFire = weapon.automatic ? input.shoot : input.shootPressed;
+        if (wantsFire) _tryFire(p, weapon);
         if (input.reload) _tryReload(p, weapon);
       } else {
         if (input.shoot || input.shootPressed) _tryKnife(p);
@@ -538,7 +542,9 @@ class GameSimulation {
       if (p.ammo <= 0 && p.spare > 0) {
         _tryReload(p, weapon);
       } else if (p.ammo <= 0) {
-        AudioService.instance.play(Sfx.empty, gain: .6);
+        // Completely dry: the player still has a knife, so a held trigger
+        // keeps attacking instead of only clicking an empty chamber.
+        _tryKnife(p);
       }
       return;
     }
@@ -546,10 +552,8 @@ class GameSimulation {
     p.fireCd = weapon.fireInterval;
     AudioService.instance.play(Sfx.shotFor(weapon.id), gain: .9);
     _fireWeapon(p, weapon);
-    if (p.ammo <= 0 && p.spare <= 0) {
-      p.gunId = '';
-      p.ammo = 0;
-    }
+    // Keep the empty gun in hand. It used to disappear here, which read as
+    // the weapon evaporating; the player can still knife with it equipped.
   }
 
   void _fireWeapon(PlayerState p, WeaponData weapon) {
@@ -638,22 +642,15 @@ class GameSimulation {
         AudioService.instance.play(Sfx.throwA, gain: .8);
         AudioService.instance.play(Sfx.molotov, gain: .8);
         _addEffect(p.pos, target, const Color(0xFFFF7A3D), .2);
-        return;
       }
-      if (p.gunId.isNotEmpty) {
-        _spawnDroppedPickup(p.gunId, p.pos + p.aim * 28, p.ammo, p.spare);
-        p.gunId = '';
-        p.ammo = 0;
-        p.spare = 0;
-        p.reloadT = 0;
-      }
+      // No target: the hand does nothing. It used to drop the equipped gun,
+      // which looked like the weapon had vanished by itself.
       return;
     }
     if (nearest.kind == 'molotov') {
       AudioService.instance.play(Sfx.pickup, gain: .8);
       p.molotov = true;
-      nearest.visible = false;
-      nearest.respawnT = pickupRespawn;
+      _consumePickup(nearest);
       return;
     }
     final weapon = GameData.instance.weapons[nearest.weaponId];
@@ -667,8 +664,17 @@ class GameSimulation {
     p.spare = nearest.spare < 0 ? weapon.magazines : nearest.spare;
     p.molotov = false;
     p.reloadT = 0;
-    nearest.visible = false;
-    nearest.respawnT = pickupRespawn;
+    _consumePickup(nearest);
+  }
+
+  void _consumePickup(PickupState pickup) {
+    if (pickup.respawns) {
+      pickup.visible = false;
+      pickup.respawnT = pickupRespawn;
+    } else {
+      // A weapon dropped by a player is gone for good once it is picked up.
+      state.pickups.remove(pickup.id);
+    }
   }
 
   void _tryRevive(PlayerState p, double dt) {
@@ -698,7 +704,7 @@ class GameSimulation {
 
   void _updatePickups(double dt) {
     for (final p in state.pickups.values) {
-      if (p.visible) continue;
+      if (p.visible || !p.respawns) continue;
       p.respawnT -= dt;
       if (p.respawnT <= 0) {
         p.visible = true;
@@ -731,6 +737,10 @@ class GameSimulation {
   ZombieState? spawnZombie(String dataId, Offset pos, int tier, int wave) {
     final data = GameData.instance.zombies[dataId];
     if (data == null) return null;
+    // A hard alive cap, not just a per-wave number. Late waves could stack
+    // 60+ zombies on the UI isolate, which is where the 10 fps matches came
+    // from; kills free slots for the next spawn. The boss always gets a slot.
+    if (state.zombies.length >= maxHorde && dataId != 'boaster') return null;
     final scale = 1 + .12 * (tier - 1) + .05 * (wave - 1);
     final z = ZombieState(
       zid: _nextZid++,
@@ -971,6 +981,14 @@ class GameSimulation {
     p.dead = true;
     p.deadT = deadTime;
     p.hp = 0;
+    // Leave the weapon where the player fell so a co-op partner can recover
+    // it. Respawning with a pistol is fine; silently deleting an AWM is not.
+    if (p.gunId.isNotEmpty) {
+      _spawnDroppedPickup(p.gunId, p.pos, p.ammo, p.spare);
+      p.gunId = '';
+      p.ammo = 0;
+      p.spare = 0;
+    }
     if (config.mode.isPvp) {
       _rules.registerKill(p.lastAttackerTeam, p.team, p.lastAttackerPeer, p.firstPeer);
       if (_rules.ended) _finishMatch();
@@ -1161,13 +1179,16 @@ class GameSimulation {
     // A dropped weapon is a fresh find: keep its loaded rounds, but every
     // drop carries five spare magazines so it is never a dead pickup.
     final magazines = GameData.instance.weapons[weaponId]?.magazines ?? 5;
+    var safe = _clampToArena(pos, 14);
+    if (_blocked(safe, 10)) safe = _clampToArena(pos - Offset(0, 26), 14);
     state.pickups[id] = PickupState(
       id: id,
       kind: 'gun',
       weaponId: weaponId,
-      pos: pos,
+      pos: safe,
       ammo: ammo,
       spare: magazines,
+      respawns: false,
     );
   }
 

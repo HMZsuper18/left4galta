@@ -6,7 +6,6 @@ import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/game_data.dart';
-import '../arena.dart';
 import '../match_session.dart';
 import '../simulation.dart';
 import '../match_state.dart';
@@ -35,7 +34,8 @@ class ArenaGame extends FlameGame {
     _wall = await _sprite('sprites/tiles/wall_dark.png');
     for (final texture
         in GameData.instance.zombies.values.map((z) => z.texture).toSet()) {
-      _zombieSprites[texture] = await _sprite('sprites/characters/$texture');
+      _zombieSprites[texture] =
+          await _smallSprite('sprites/characters/$texture', target: 160);
     }
     for (final name in [
       'player_soldier',
@@ -43,18 +43,18 @@ class ArenaGame extends FlameGame {
       'player_woman',
       'player_blue',
     ]) {
-      _playerSprites[name] = await _sprite('sprites/characters/$name.png');
+      _playerSprites[name] =
+          await _smallSprite('sprites/characters/$name.png', target: 128);
     }
     for (final weapon in GameData.instance.weapons.values) {
-      _weaponSprites[weapon.id] = await _sprite(
+      _weaponSprites[weapon.id] = await _smallSprite(
         'sprites/weapons/${weapon.texture}',
         frame: GameData.instance.weaponFrames[weapon.id],
+        target: 96,
       );
     }
-    world.add(_FloorView(session.arena, _floor!));
-    for (final wall in session.arena.walls) {
-      world.add(_WallView(wall, _wall!));
-    }
+    final map = await _bakeMap();
+    world.add(_MapView(map));
     _overlay = _OverlayView(session);
     world.add(_overlay);
     _syncEntities(force: true);
@@ -70,6 +70,81 @@ class ArenaGame extends FlameGame {
       image,
       srcPosition: Vector2(frame.left, frame.top),
       srcSize: Vector2(frame.width, frame.height),
+    );
+  }
+
+  /// Decode once and keep a small copy. A 512 px sprite drawn at 47-64 px was
+  /// uploading a 512 px texture every frame; a 128-160 px copy cuts that cost
+  /// by 10-16x without a visible loss at gameplay size.
+  Future<Sprite> _smallSprite(
+    String path, {
+    ui.Rect? frame,
+    required int target,
+  }) async {
+    final full = await _sprite(path, frame: frame);
+    final src = full.src;
+    final aspect = src.width / src.height;
+    final w = aspect >= 1 ? target : (target * aspect).round();
+    final h = aspect >= 1 ? (target / aspect).round() : target;
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    canvas.drawImageRect(
+      full.image,
+      src,
+      ui.Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+      ui.Paint()..filterQuality = ui.FilterQuality.high,
+    );
+    final image = await recorder.endRecording().toImage(w, h);
+    return Sprite(image);
+  }
+
+  /// Bake the 540-tile floor and every wall into one image. Re-drawing each
+  /// tile with a modulate colour filter every frame was the largest raster
+  /// cost in the game.
+  Future<ui.Image> _bakeMap() async {
+    final arena = session.arena;
+    final recorder = ui.PictureRecorder();
+    final canvas = ui.Canvas(recorder);
+    final floor = _floor!;
+    final tile = floor.srcSize;
+    final floorPaint = ui.Paint()
+      ..colorFilter = const ui.ColorFilter.mode(
+        Color(0xFF2A4B35),
+        ui.BlendMode.modulate,
+      );
+    for (var y = 0.0; y < arena.height; y += tile.y) {
+      for (var x = 0.0; x < arena.width; x += tile.x) {
+        canvas.drawImageRect(
+          floor.image,
+          floor.src,
+          ui.Rect.fromLTWH(x, y, tile.x, tile.y),
+          floorPaint,
+        );
+      }
+    }
+    canvas.drawRect(
+      ui.Rect.fromLTWH(0, 0, arena.width, arena.height),
+      ui.Paint()..color = const Color(0x55061E26),
+    );
+    final wall = _wall!;
+    final wallPaint = ui.Paint()
+      ..colorFilter = const ui.ColorFilter.mode(
+        Color(0xFF45514A),
+        ui.BlendMode.modulate,
+      );
+    final wallFill = ui.Paint()..color = const Color(0xFF071D24);
+    final wallEdge = ui.Paint()
+      ..color = const Color(0x66F0A34A)
+      ..style = ui.PaintingStyle.stroke
+      ..strokeWidth = 3;
+    for (final rect in arena.walls) {
+      canvas.drawImageRect(wall.image, wall.src, rect, wallPaint);
+      canvas.drawRect(rect, wallFill);
+      canvas.drawRect(rect, wallEdge);
+    }
+    return recorder.endRecording().toImage(
+      arena.width.round(),
+      arena.height.round(),
     );
   }
 
@@ -92,6 +167,7 @@ class ArenaGame extends FlameGame {
           'player_blue',
         ][player.id % 4];
         view = _PlayerView(
+          session,
           player,
           _playerSprites[name]!,
           player.id == state.localId,
@@ -160,63 +236,18 @@ class ArenaGame extends FlameGame {
   }
 }
 
-class _FloorView extends Component {
-  _FloorView(this.arena, this.sprite);
-  final ArenaMap arena;
-  final Sprite sprite;
+class _MapView extends Component {
+  _MapView(this.image);
+  final ui.Image image;
 
   @override
   void render(ui.Canvas canvas) {
-    final image = sprite.image;
-    final paint = ui.Paint()
-      ..colorFilter = const ColorFilter.mode(
-        Color(0xFF2A4B35),
-        BlendMode.modulate,
-      );
-    final tile = sprite.srcSize;
-    for (var y = 0.0; y < arena.height; y += tile.y) {
-      for (var x = 0.0; x < arena.width; x += tile.x) {
-        canvas.drawImageRect(
-          image,
-          sprite.src,
-          Rect.fromLTWH(x, y, tile.x, tile.y),
-          paint,
-        );
-      }
-    }
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, arena.width, arena.height),
-      ui.Paint()..color = const Color(0x55061E26),
-    );
-  }
-}
-
-class _WallView extends Component {
-  _WallView(this.rect, this.sprite);
-  final Rect rect;
-  final Sprite sprite;
-
-  @override
-  void render(ui.Canvas canvas) {
-    final paint = ui.Paint()
-      ..colorFilter = const ColorFilter.mode(
-        Color(0xFF45514A),
-        BlendMode.modulate,
-      );
-    canvas.drawImageRect(sprite.image, sprite.src, rect, paint);
-    canvas.drawRect(rect, ui.Paint()..color = const Color(0xFF071D24));
-    canvas.drawRect(
-      rect,
-      ui.Paint()
-        ..color = const Color(0x66F0A34A)
-        ..style = ui.PaintingStyle.stroke
-        ..strokeWidth = 3,
-    );
+    canvas.drawImage(image, Offset.zero, ui.Paint());
   }
 }
 
 class _PlayerView extends PositionComponent {
-  _PlayerView(this.player, this.sprite, this.isLocal)
+  _PlayerView(this.session, this.player, this.sprite, this.isLocal)
     : super(
         position: Vector2(player.pos.dx, player.pos.dy),
         anchor: Anchor.center,
@@ -224,17 +255,31 @@ class _PlayerView extends PositionComponent {
         priority: 20,
       );
 
+  final MatchSession session;
   final PlayerState player;
   final Sprite sprite;
   final bool isLocal;
   Vector2 _target = Vector2.zero();
+  final Vector2 _predicted = Vector2.zero();
   double _targetAngle = 0;
 
   void updateFromState(PlayerState state, bool force) {
     _target = Vector2(state.pos.dx, state.pos.dy);
     _targetAngle = math.atan2(state.aim.dy, state.aim.dx);
+    if (isLocal) {
+      // The local player's aim comes from the stick every frame, not from the
+      // 15 Hz snapshot. Guests otherwise see their pawn rotate in steps.
+      final aim = session.localAim;
+      final move = session.localMove;
+      if (aim.distance > .12) {
+        _targetAngle = math.atan2(aim.dy, aim.dx);
+      } else if (move.distance > .12) {
+        _targetAngle = math.atan2(move.dy, move.dx);
+      }
+    }
     if (force) {
       position = _target.clone();
+      _predicted.setFrom(_target);
       angle = _targetAngle;
     }
   }
@@ -242,6 +287,30 @@ class _PlayerView extends PositionComponent {
   @override
   void update(double dt) {
     super.update(dt);
+    if (isLocal) {
+      if (!session.isHost) {
+        // Light client prediction: move the local pawn immediately, then
+        // blend back to the host position. The host stays authoritative.
+        final move = session.localMove;
+        if (move.distance > .12) {
+          final dir = move / move.distance;
+          final nx = _predicted.x + dir.dx * GameSimulation.playerSpeed * dt;
+          final ny = _predicted.y + dir.dy * GameSimulation.playerSpeed * dt;
+          if (!_predictionBlocked(nx, ny)) {
+            _predicted.x = nx;
+            _predicted.y = ny;
+          }
+        }
+        final correction = (dt * 16).clamp(0, 1);
+        _predicted.x += (_target.x - _predicted.x) * correction;
+        _predicted.y += (_target.y - _predicted.y) * correction;
+        position.setFrom(_predicted);
+      } else {
+        position = position + (_target - position) * (dt * 30).clamp(0, 1);
+      }
+      angle = _targetAngle;
+      return;
+    }
     position = position + (_target - position) * (dt * 18).clamp(0, 1);
     var delta = _targetAngle - angle;
     while (delta > math.pi) {
@@ -251,6 +320,22 @@ class _PlayerView extends PositionComponent {
       delta += math.pi * 2;
     }
     angle += delta * (dt * 20).clamp(0, 1);
+  }
+
+  bool _predictionBlocked(double x, double y) {
+    const radius = 20.0;
+    final arena = session.arena;
+    if (x < radius ||
+        y < radius ||
+        x > arena.width - radius ||
+        y > arena.height - radius) {
+      return true;
+    }
+    final point = Offset(x, y);
+    for (final wall in arena.walls) {
+      if (wall.inflate(radius).contains(point)) return true;
+    }
+    return false;
   }
 
   @override
@@ -284,9 +369,25 @@ class _PlayerView extends PositionComponent {
     canvas.drawImageRect(
       sprite.image,
       sprite.src,
-      Rect.fromCenter(center: Offset.zero, width: 64, height: 64),
+      Rect.fromCenter(center: Offset.zero, width: 72, height: 72),
       paint,
     );
+    if (isLocal && !player.dead && !player.downed) {
+      // A short muzzle line makes the facing readable even on a busy floor.
+      final cue = ui.Paint()
+        ..color = const Color(0xB3FFF3D8)
+        ..strokeWidth = 2.2
+        ..strokeCap = ui.StrokeCap.round;
+      canvas.drawLine(const Offset(27, 0), const Offset(42, 0), cue);
+      canvas.drawCircle(const Offset(45, 0), 2.0, cue);
+      if (session.localFiring) {
+        canvas.drawCircle(
+          const Offset(34, 0),
+          5.5,
+          ui.Paint()..color = const Color(0xCCFFD27A),
+        );
+      }
+    }
     canvas.restore();
     if (player.huggedBy >= 0) {
       canvas.drawCircle(
@@ -347,7 +448,7 @@ class _ZombieView extends PositionComponent {
       ui.Paint()..color = const Color(0x44000000),
     );
     final paint = ui.Paint()..filterQuality = ui.FilterQuality.medium;
-    final side = math.min(radius * 3.2, 160.0);
+    final side = math.min(radius * 3.5, 176.0);
     canvas.save();
     canvas.rotate(angle);
     canvas.drawImageRect(
@@ -453,12 +554,29 @@ class _PickupView extends PositionComponent {
     }
     final frame = GameData.instance.weaponFrames[pickup.weaponId];
     final aspect = frame == null ? 2.0 : frame.width / frame.height;
-    final height = 30.0;
-    final width = (height * aspect).clamp(24.0, 96.0);
+    final height = 16.0;
+    final width = (height * aspect).clamp(12.0, 44.0);
+    final dst = Rect.fromCenter(center: Offset.zero, width: width, height: height);
+    // A thin cream rim around the silhouette. Without it seven of the eight
+    // weapons sat at 1.2-2.3:1 against the grass and simply disappeared.
+    final rim = ui.Paint()
+      ..colorFilter = const ui.ColorFilter.mode(
+        Color(0xFFFFE9C4),
+        ui.BlendMode.srcIn,
+      )
+      ..filterQuality = ui.FilterQuality.low;
+    for (final offset in const [
+      Offset(-1.6, 0),
+      Offset(1.6, 0),
+      Offset(0, -1.6),
+      Offset(0, 1.6),
+    ]) {
+      canvas.drawImageRect(sprite.image, sprite.src, dst.shift(offset), rim);
+    }
     canvas.drawImageRect(
       sprite.image,
       sprite.src,
-      Rect.fromCenter(center: Offset.zero, width: width, height: height),
+      dst,
       paint,
     );
   }

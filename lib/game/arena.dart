@@ -142,20 +142,32 @@ class ArenaGenerator {
             const Offset(1120, 576),
           ];
     const ids = ['ak47', 'awm', 'rpg7', 'shotgun', 'minigun', 'mp5', 'mp40', 'pistol'];
+    // Spread around the arena. The old row at y=576 ran through the solo spawn
+    // at (960,576), so the player started standing on a line of nine guns.
+    const spots = [
+      Offset(360, 300),
+      Offset(1560, 300),
+      Offset(360, 680),
+      Offset(1560, 680),
+      Offset(960, 420),
+      Offset(960, 680),
+      Offset(600, 420),
+      Offset(1320, 680),
+    ];
     final pickups = <PickupSpawn>[];
     for (var i = 0; i < ids.length; i++) {
       pickups.add(PickupSpawn(
         id: i,
         kind: 'gun',
         weapon: ids[i],
-        pos: Offset(600 + i * 90, 576),
+        pos: spots[i],
       ));
     }
-    pickups.add(PickupSpawn(
-      id: ids.length,
+    pickups.add(const PickupSpawn(
+      id: 8,
       kind: 'molotov',
       weapon: '',
-      pos: Offset(600 + ids.length * 90, 576),
+      pos: Offset(600, 680),
     ));
     return ArenaMap(seed: seed, width: width, height: height, walls: walls, spawns: spawns, pickups: pickups);
   }

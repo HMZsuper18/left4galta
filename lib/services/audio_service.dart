@@ -118,10 +118,12 @@ class AudioService {
     if (backend == null || !available) return;
     final volume = (_gain * gain).clamp(0.0, 1.0);
     if (volume <= 0) return;
-    // Shotguns and miniguns fire faster than a clip can restart; throttle.
+    // Shots and zombie hits can arrive many times in one frame. One clip per
+    // 40 ms is enough to read as a burst and stops spawning a new player for
+    // every event, which was eating UI-thread time in a horde.
     final now = DateTime.now().millisecondsSinceEpoch;
     final last = _lastPlay[asset];
-    if (last != null && now - last < 25) return;
+    if (last != null && now - last < 40) return;
     _lastPlay[asset] = now;
     backend.play(asset, volume);
   }

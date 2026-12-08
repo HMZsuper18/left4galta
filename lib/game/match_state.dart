@@ -248,6 +248,7 @@ class PickupState {
     this.spare = -1,
     this.respawnT = 0,
     this.visible = true,
+    this.respawns = true,
   });
 
   final int id;
@@ -259,6 +260,10 @@ class PickupState {
   double respawnT;
   bool visible;
 
+  /// Map spawns come back after a while. A weapon dropped by a player does
+  /// not: it stays where it fell until somebody picks it up.
+  bool respawns;
+
   Map<String, dynamic> toSnapshot() => {
         'id': id,
         'k': kind,
@@ -269,6 +274,7 @@ class PickupState {
         'sp': spare,
         'r': _r(respawnT),
         'v': visible ? 1 : 0,
+        'rs': respawns ? 1 : 0,
       };
 
   static PickupState fromSnapshot(Map<String, dynamic> json) => PickupState(
@@ -280,6 +286,7 @@ class PickupState {
         spare: (json['sp'] as num?)?.toInt() ?? -1,
         respawnT: (json['r'] as num?)?.toDouble() ?? 0,
         visible: (json['v'] as num?)?.toInt() != 0,
+        respawns: (json['rs'] as num?)?.toInt() != 0,
       );
 
   static double _r(double v) => v.isFinite ? (v * 100).round() / 100 : 0;

@@ -468,16 +468,28 @@ void main() {
   test('G15 a dropped weapon carries five spare magazines', () {
     final sim = simulation(GameMode.story2, 1);
     final player = sim.state.players[1]!;
+    sim.state.pickups.clear();
     player.pos = const Offset(960, 600);
     player.gunId = 'pistol';
     player.ammo = 3;
     player.spare = 0;
+    // Swapping is the supported drop path; the hand alone no longer drops.
+    sim.state.pickups[900] = PickupState(
+      id: 900,
+      kind: 'gun',
+      weaponId: 'ak47',
+      pos: player.pos,
+    );
 
     sim.setInput(1, const InputState(interactPressed: true));
     sim.update(1 / 60);
 
     final dropped = sim.state.pickups.values
-        .where((p) => p.kind == 'gun' && p.weaponId == 'pistol' && p.visible)
+        .where((p) =>
+            p.kind == 'gun' &&
+            p.weaponId == 'pistol' &&
+            p.visible &&
+            !p.respawns)
         .toList();
     expect(dropped, isNotEmpty, reason: 'the pistol was not dropped');
     expect(
