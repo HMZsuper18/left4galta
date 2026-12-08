@@ -135,6 +135,19 @@ class _ControlsPanel extends StatelessWidget {
         children: [
           const Text('التحكم', style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w900, fontSize: 18, color: AppColors.cream)),
           const SizedBox(height: 2),
+          Row(
+            children: [
+              const Expanded(
+                child: Text('إطلاق تلقائي أثناء التصويب',
+                    style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.cream)),
+              ),
+              Switch(
+                value: settings.autoFire,
+                activeThumbColor: AppColors.orange,
+                onChanged: (value) => settings.update(autoFire: value),
+              ),
+            ],
+          ),
           _SliderRow(
             label: 'حساسية التصويب',
             value: settings.aimSensitivity,

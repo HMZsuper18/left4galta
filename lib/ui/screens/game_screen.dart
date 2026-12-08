@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -612,215 +613,242 @@ class _Hud extends StatelessWidget {
   }
 }
 
-class _Controls extends StatelessWidget {
+class _Controls extends StatefulWidget {
   const _Controls({required this.session});
 
   final MatchSession session;
 
   @override
-  Widget build(BuildContext context) {
-    final settings = context.watch<SettingsStore>();
-    final role = session.localRole;
-    final hasMove = role == 'full' || role == 'mover';
-    final hasAim = role == 'full' || role == 'gunner';
-    // Controls shrink on short screens so the HUD and the fire button never
-    // fight for the same band at 640x360 or with large text.
-    final size = (MediaQuery.sizeOf(context).height * .32).clamp(120.0, 170.0) * settings.joystickScale;
-    final bottom = 24 + MediaQuery.paddingOf(context).bottom;
-    // Large system text would make the fire/reload labels collide; cap the
-    // pads at 1.3x so every control keeps its own label.
-    final scaler = MediaQuery.textScalerOf(context);
-    final scale = (scaler.scale(10) / 10).clamp(1.0, 1.3);
-    // On a 640x360 phone the action buttons cover pickups in the field; a
-    // smaller pair against the edge keeps the world readable.
-    final short = MediaQuery.sizeOf(context).height < 420;
-    final fireRadius = short ? 38.0 : 50.0;
-    final reloadRadius = short ? 30.0 : 38.0;
-    return MediaQuery(
-      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-      child: LayoutBuilder(
-      builder: (context, constraints) {
-        return Stack(
-          children: [
-            if (hasMove)
-              Positioned(
-                left: 24,
-                bottom: bottom,
-                child: _Joystick(
-                  size: size,
-                  opacity: settings.joystickOpacity,
-                  color: AppColors.mint,
-                  label: 'تحرك',
-                  icon: Icons.drag_indicator_rounded,
-                  onChanged: session.setMove,
+  State<_Controls> createState() => _ControlsState();
+}
+
+class _StickTouch {
+  _StickTouch(this.pointer, this.origin, this.left);
+  final int pointer;
+  final Offset origin;
+  final bool left;
+  Offset current = Offset.zero;
+}
+
+class _ControlsState extends State<_Controls> {
+  static const double _inputRadius = 54;
+  static const double _visual = 120;
+  static const double _travel = 34;
+
+  final Map<int, _StickTouch> _touches = {};
+  Timer? _hintTimer;
+  bool _hint = true;
+  bool _firing = false;
+  Timer? _fireTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _hintTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) setState(() => _hint = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _hintTimer?.cancel();
+    _fireTimer?.cancel();
+    widget.session.setShootHeld(false);
+    widget.session.setMove(Offset.zero);
+    widget.session.setAim(Offset.zero);
+    super.dispose();
+  }
+
+  void _sync() {
+    final settings = context.read<SettingsStore>();
+    final role = widget.session.localRole;
+    var move = Offset.zero;
+    var aim = Offset.zero;
+    for (final touch in _touches.values) {
+      var v = touch.current / _inputRadius;
+      if (v.distance > 1) v = v / v.distance;
+      if (v.distance < .12) v = Offset.zero;
+      if (touch.left) {
+        move = v;
+      } else {
+        aim = v;
+      }
+    }
+    if (role == 'full' || role == 'mover') widget.session.setMove(move);
+    if (role == 'full' || role == 'gunner') {
+      widget.session.setAim(aim * settings.aimSensitivity);
+      final p = widget.session.state.localPlayer;
+      final firing = settings.autoFire &&
+          aim.distance > .55 &&
+          p != null &&
+          !p.dead &&
+          !p.downed &&
+          p.ammo > 0;
+      if (firing != _firing) {
+        _firing = firing;
+        _fireTimer?.cancel();
+        _fireTimer = null;
+        if (firing) {
+          // setShootHeld marks one trigger press. Semi-automatic weapons need
+          // a fresh press per shot, so keep pulsing below the weapon cadence.
+          widget.session.setShootHeld(true);
+          _fireTimer = Timer.periodic(const Duration(milliseconds: 90), (_) {
+            if (!_firing) return;
+            final live = widget.session.state.localPlayer;
+            if (live != null && live.ammo > 0 && !live.dead && !live.downed) {
+              widget.session.setShootHeld(true);
+            }
+          });
+        } else {
+          widget.session.setShootHeld(false);
+        }
+      }
+    }
+  }
+
+  void _down(PointerDownEvent e, Size size) {
+    if (_touches.length >= 2) return;
+    final role = widget.session.localRole;
+    final left = e.localPosition.dx < size.width / 2;
+    final allowed = left ? (role == 'full' || role == 'mover') : (role == 'full' || role == 'gunner');
+    if (!allowed) return;
+    if (_touches.values.any((t) => t.left == left)) return;
+    setState(() => _touches[e.pointer] = _StickTouch(e.pointer, e.position, left));
+    _sync();
+  }
+
+  void _move(PointerMoveEvent e) {
+    final touch = _touches[e.pointer];
+    if (touch == null) return;
+    var delta = e.position - touch.origin;
+    if (delta.distance > _inputRadius) delta = delta / delta.distance * _inputRadius;
+    touch.current = delta;
+    setState(() {});
+    _sync();
+  }
+
+  void _up(PointerEvent e) {
+    if (_touches.remove(e.pointer) == null) return;
+    setState(() {});
+    _sync();
+  }
+
+  Widget _stick(_StickTouch touch, SettingsStore settings) {
+    final value = touch.current.distance > _inputRadius
+        ? touch.current / touch.current.distance
+        : touch.current / _inputRadius;
+    final alpha = (settings.joystickOpacity * .55).clamp(.12, .6);
+    final color = touch.left ? AppColors.mint : AppColors.yellow;
+    final knob = _visual * .38;
+    return Positioned(
+      left: touch.origin.dx - _visual / 2,
+      top: touch.origin.dy - _visual / 2,
+      child: IgnorePointer(
+        child: SizedBox(
+          width: _visual,
+          height: _visual,
+          child: Stack(
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.tealDark.withValues(alpha: alpha * .55),
+                  border: Border.all(color: color.withValues(alpha: alpha), width: 2),
                 ),
               ),
-            if (hasAim)
               Positioned(
-                right: 24,
-                bottom: bottom,
-                child: _Joystick(
-                  size: size,
-                  opacity: settings.joystickOpacity,
-                  color: AppColors.yellow,
-                  label: 'صوّب',
-                  icon: Icons.my_location_rounded,
-                  onChanged: (v) => session.setAim(v * settings.aimSensitivity),
-                ),
-              ),
-            if (hasAim) ...[
-              Positioned(
-                right: short ? 18 : 44,
-                bottom: bottom + size + 34,
-                child: _ActionButton(
-                  radius: fireRadius,
-                  color: AppColors.red,
-                  icon: Icons.center_focus_strong_rounded,
-                  label: 'ضرب',
-                  onDown: () => session.setShootHeld(true),
-                  onUp: () => session.setShootHeld(false),
-                ),
-              ),
-              Positioned(
-                right: (short ? 18 : 44) + fireRadius * 2 + 8,
-                bottom: bottom + size + 30,
-                child: _ActionButton(
-                  radius: reloadRadius,
-                  color: AppColors.blue,
-                  icon: Icons.replay_rounded,
-                  label: 'تعبئة',
-                  onDown: session.pressReload,
-                  onUp: () {},
+                left: (_visual - knob) / 2 + value.dx * _travel,
+                top: (_visual - knob) / 2 + value.dy * _travel,
+                child: Container(
+                  width: knob,
+                  height: knob,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color.withValues(alpha: (alpha + .25).clamp(.3, .85)),
+                    border: Border.all(color: AppColors.cream.withValues(alpha: .5), width: 2),
+                  ),
                 ),
               ),
             ],
-            if (hasMove)
-              Positioned(
-                left: 24 + size + 16,
-                bottom: bottom + size * .35,
-                child: _ActionButton(
-                  radius: 38,
-                  color: const Color(0xFFA56BE0),
-                  icon: Icons.touch_app_rounded,
-                  label: 'تفاعل',
-                  onDown: () => session.setInteractHeld(true),
-                  onUp: () => session.setInteractHeld(false),
-                ),
-              ),
-          ],
-        );
-      },
+          ),
+        ),
       ),
     );
-  }
-}
-
-class _Joystick extends StatefulWidget {
-  const _Joystick({
-    required this.size,
-    required this.opacity,
-    required this.color,
-    required this.label,
-    required this.icon,
-    required this.onChanged,
-  });
-
-  final double size;
-  final double opacity;
-  final Color color;
-  final String label;
-  final IconData icon;
-  final ValueChanged<Offset> onChanged;
-
-  @override
-  State<_Joystick> createState() => _JoystickState();
-}
-
-class _JoystickState extends State<_Joystick> {
-  int? _pointer;
-  Offset _value = Offset.zero;
-
-  void _update(Offset local) {
-    final center = Offset(widget.size / 2, widget.size / 2);
-    final delta = local - center;
-    final radius = widget.size * .35;
-    final v = delta / radius;
-    final clamped = v.distance > 1 ? v / v.distance : v;
-    setState(() => _value = clamped);
-    widget.onChanged(clamped);
   }
 
   @override
   Widget build(BuildContext context) {
-    final knob = widget.size * .30;
-    final travel = (widget.size - knob) / 2;
-    return SizedBox(
-      width: widget.size,
-      height: widget.size + 20,
-      child: Listener(
-        onPointerDown: (e) {
-          _pointer = e.pointer;
-          _update(e.localPosition);
-        },
-        onPointerMove: (e) {
-          if (_pointer != e.pointer) return;
-          _update(e.localPosition);
-        },
-        onPointerUp: (e) {
-          if (_pointer != e.pointer) return;
-          _pointer = null;
-          setState(() => _value = Offset.zero);
-          widget.onChanged(Offset.zero);
-        },
-        onPointerCancel: (e) {
-          if (_pointer != e.pointer) return;
-          _pointer = null;
-          setState(() => _value = Offset.zero);
-          widget.onChanged(Offset.zero);
-        },
-        child: Stack(
-          children: [
+    final settings = context.watch<SettingsStore>();
+    final role = widget.session.localRole;
+    final hasMove = role == 'full' || role == 'mover';
+    final hasAim = role == 'full' || role == 'gunner';
+    return LayoutBuilder(builder: (context, constraints) {
+      final size = Size(constraints.maxWidth, constraints.maxHeight);
+      final topInset = MediaQuery.paddingOf(context).top + 96;
+      return Stack(
+        children: [
+          Positioned.fill(
+            top: topInset,
+            child: Listener(
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (e) => _down(e, size),
+              onPointerMove: _move,
+              onPointerUp: _up,
+              onPointerCancel: _up,
+              child: const SizedBox.expand(),
+            ),
+          ),
+          for (final touch in _touches.values) _stick(touch, settings),
+          if (hasMove)
             Positioned(
-              left: 0,
-              top: 0,
-              child: Container(
-                width: widget.size,
-                height: widget.size,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.tealDark.withValues(alpha: .45 * widget.opacity),
-                  border: Border.all(color: AppColors.border.withValues(alpha: widget.opacity), width: 3),
-                ),
+              left: 18,
+              bottom: 150,
+              child: _ActionButton(
+                radius: 30,
+                color: const Color(0xFFA56BE0),
+                icon: Icons.touch_app_rounded,
+                label: 'تفاعل',
+                onDown: () => widget.session.setInteractHeld(true),
+                onUp: () => widget.session.setInteractHeld(false),
               ),
             ),
+          if (hasAim)
             Positioned(
-              left: (widget.size - knob) / 2 + _value.dx * travel,
-              top: (widget.size - knob) / 2 + _value.dy * travel,
-              child: Container(
-                width: knob,
-                height: knob,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: widget.color.withValues(alpha: .85 * widget.opacity),
-                  border: Border.all(color: AppColors.border, width: 3),
-                ),
-                child: Icon(widget.icon, color: AppColors.ink, size: 20),
+              right: 18,
+              bottom: 20,
+              child: _ActionButton(
+                radius: 26,
+                color: AppColors.blue,
+                icon: Icons.replay_rounded,
+                label: 'تعبئة',
+                onDown: widget.session.pressReload,
+                onUp: () {},
               ),
             ),
+          if (_hint)
             Positioned(
               left: 0,
               right: 0,
-              bottom: 0,
-              child: Text(
-                widget.label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800, fontSize: 12, color: AppColors.cream),
+              bottom: 12,
+              child: IgnorePointer(
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: const Color(0xAA061E26),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: const Text(
+                      'اسحب في أي مكان للتحرك • النصف الأيمن يصوّب ويطلق',
+                      style: TextStyle(fontFamily: 'Cairo', fontSize: 12, color: AppColors.cream),
+                    ),
+                  ),
+                ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
+        ],
+      );
+    });
   }
 }
 

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../services/game_data.dart';
 import '../arena.dart';
 import '../match_session.dart';
+import '../simulation.dart';
 import '../match_state.dart';
 
 class ArenaGame extends FlameGame {
@@ -102,7 +103,7 @@ class ArenaGame extends FlameGame {
       if (view == null) {
         final sprite = _weaponSprites[pickup.weaponId] ?? _weaponSprites['pistol'];
         if (sprite == null) continue;
-        view = _PickupView(pickup, sprite, pickup.kind == 'molotov');
+        view = _PickupView(session, pickup, sprite, pickup.kind == 'molotov');
         _pickups[pickup.id] = view;
         world.add(view);
       }
@@ -317,9 +318,10 @@ class _ZombieView extends PositionComponent {
 }
 
 class _PickupView extends PositionComponent {
-  _PickupView(this.pickup, this.sprite, this.molotov)
+  _PickupView(this.session, this.pickup, this.sprite, this.molotov)
       : super(position: Vector2(pickup.pos.dx, pickup.pos.dy), anchor: Anchor.center, priority: 5);
 
+  final MatchSession session;
   final PickupState pickup;
   final Sprite sprite;
   final bool molotov;
@@ -338,15 +340,34 @@ class _PickupView extends PositionComponent {
 
   @override
   void render(ui.Canvas canvas) {
-    canvas.drawCircle(Offset.zero, 30, ui.Paint()..color = const Color(0x2235D6B2));
-    canvas.drawCircle(
-      Offset.zero,
-      26,
-      ui.Paint()
-        ..color = const Color(0xAAFFF3D8)
-        ..style = ui.PaintingStyle.stroke
-        ..strokeWidth = 2,
+    final local = session.state.localPlayer;
+    final inRange = pickup.visible &&
+        local != null &&
+        (local.pos - pickup.pos).distance <= GameSimulation.pickupRange + 10;
+    // A ground object, not a HUD slot: shadow, then a soft glow only when the
+    // local pawn can actually pick it up.
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(0, 10), width: 36, height: 13),
+      ui.Paint()..color = const Color(0x55000000),
     );
+    if (inRange) {
+      canvas.drawCircle(Offset.zero, 26, ui.Paint()..color = const Color(0x33F2C94C));
+      canvas.drawCircle(
+        Offset.zero,
+        27,
+        ui.Paint()
+          ..color = const Color(0xCCF2C94C)
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+      final chevron = ui.Paint()
+        ..color = const Color(0xCCFFF3D8)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = ui.StrokeCap.round;
+      canvas.drawLine(const Offset(-7, -38), const Offset(0, -46), chevron);
+      canvas.drawLine(const Offset(0, -46), const Offset(7, -38), chevron);
+    }
     if (pickup.kind == 'supply') {
       final rect = Rect.fromCenter(center: Offset.zero, width: 42, height: 34);
       final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(7));

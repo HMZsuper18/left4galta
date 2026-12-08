@@ -12,6 +12,7 @@ class SettingsStore extends ChangeNotifier {
     required this.aimSensitivity,
     required this.joystickScale,
     required this.joystickOpacity,
+    required this.autoFire,
   });
 
   final SharedPreferences _prefs;
@@ -21,6 +22,7 @@ class SettingsStore extends ChangeNotifier {
   double aimSensitivity;
   double joystickScale;
   double joystickOpacity;
+  bool autoFire;
 
   static Future<SettingsStore> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -32,6 +34,7 @@ class SettingsStore extends ChangeNotifier {
       aimSensitivity: prefs.getDouble('aim') ?? 1,
       joystickScale: prefs.getDouble('joy_size') ?? 1,
       joystickOpacity: prefs.getDouble('joy_alpha') ?? .72,
+      autoFire: prefs.getBool('auto_fire') ?? true,
     );
   }
 
@@ -42,6 +45,7 @@ class SettingsStore extends ChangeNotifier {
     double? aim,
     double? joystickScale,
     double? joystickOpacity,
+    bool? autoFire,
   }) async {
     masterVolume = master ?? masterVolume;
     sfxVolume = sfx ?? sfxVolume;
@@ -49,6 +53,7 @@ class SettingsStore extends ChangeNotifier {
     aimSensitivity = aim ?? aimSensitivity;
     this.joystickScale = joystickScale ?? this.joystickScale;
     this.joystickOpacity = joystickOpacity ?? this.joystickOpacity;
+    this.autoFire = autoFire ?? this.autoFire;
     await _prefs.setDouble('master', masterVolume);
     await _prefs.setDouble('sfx', sfxVolume);
     await _prefs.setBool('muted', this.muted);
@@ -66,6 +71,7 @@ class SettingsStore extends ChangeNotifier {
     aimSensitivity = 1;
     joystickScale = 1;
     joystickOpacity = .72;
+    autoFire = true;
     await _prefs.setDouble('master', masterVolume);
     await _prefs.setDouble('sfx', sfxVolume);
     await _prefs.setBool('muted', muted);
@@ -73,6 +79,7 @@ class SettingsStore extends ChangeNotifier {
     await _prefs.setDouble('aim', aimSensitivity);
     await _prefs.setDouble('joy_size', joystickScale);
     await _prefs.setDouble('joy_alpha', joystickOpacity);
+    await _prefs.setBool('auto_fire', autoFire);
     notifyListeners();
   }
 }
