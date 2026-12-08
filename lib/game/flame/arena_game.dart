@@ -171,7 +171,7 @@ class _WallView extends Component {
 
 class _PlayerView extends PositionComponent {
   _PlayerView(this.player, this.sprite, this.isLocal)
-      : super(position: Vector2(player.pos.dx, player.pos.dy), anchor: Anchor.center, size: Vector2(44, 54), priority: 20);
+      : super(position: Vector2(player.pos.dx, player.pos.dy), anchor: Anchor.center, size: Vector2(56, 56), priority: 20);
 
   final PlayerState player;
   final Sprite sprite;
@@ -209,16 +209,18 @@ class _PlayerView extends PositionComponent {
       Rect.fromCenter(center: Offset(size.x / 2, size.y / 2 + 12), width: 50, height: 20),
       ui.Paint()..color = const Color(0x55000000),
     );
-    canvas.drawCircle(Offset(size.x / 2, size.y / 2), 28, ui.Paint()..color = team.withValues(alpha: .16));
-    canvas.drawCircle(
-      Offset(size.x / 2, size.y / 2),
-      28,
-      ui.Paint()
-        ..color = team.withValues(alpha: .7)
-        ..style = ui.PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-    final paint = ui.Paint();
+    canvas.drawCircle(Offset(size.x / 2, size.y / 2), 28, ui.Paint()..color = team.withValues(alpha: .13));
+    if (!isLocal) {
+      canvas.drawCircle(
+        Offset(size.x / 2, size.y / 2),
+        28,
+        ui.Paint()
+          ..color = team.withValues(alpha: .7)
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
+    final paint = ui.Paint()..filterQuality = ui.FilterQuality.medium;
     if (player.downed || player.dead) {
       paint.colorFilter = const ColorFilter.mode(Color(0xFF6B6B6B), BlendMode.modulate);
     }
@@ -228,16 +230,16 @@ class _PlayerView extends PositionComponent {
     canvas.drawImageRect(
       sprite.image,
       sprite.src,
-      Rect.fromCenter(center: Offset.zero, width: 44, height: 54),
+      Rect.fromCenter(center: Offset.zero, width: 56, height: 56),
       paint,
     );
     canvas.restore();
     if (isLocal) {
       canvas.drawCircle(
         Offset(size.x / 2, size.y / 2),
-        32,
+        30,
         ui.Paint()
-          ..color = const Color(0xAAFFF3D8)
+          ..color = const Color(0x88FFF3D8)
           ..style = ui.PaintingStyle.stroke
           ..strokeWidth = 2,
       );
@@ -283,20 +285,22 @@ class _ZombieView extends PositionComponent {
 
   @override
   void render(ui.Canvas canvas) {
-    final scale = data.scaleMul as double;
     final radius = data.radius as double;
     final tint = data.tint as Color;
     canvas.drawOval(
       Rect.fromCenter(center: Offset(0, radius * .55), width: radius * 2.1, height: radius * 1.1),
       ui.Paint()..color = const Color(0x44000000),
     );
-    final paint = ui.Paint()..colorFilter = ColorFilter.mode(tint, BlendMode.modulate);
+    final paint = ui.Paint()
+      ..colorFilter = ColorFilter.mode(tint, BlendMode.modulate)
+      ..filterQuality = ui.FilterQuality.medium;
+    final side = radius * 2.6;
     canvas.save();
     canvas.rotate(angle);
     canvas.drawImageRect(
       sprite.image,
       sprite.src,
-      Rect.fromCenter(center: Offset.zero, width: 44 * scale, height: 54 * scale),
+      Rect.fromCenter(center: Offset.zero, width: side, height: side),
       paint,
     );
     canvas.restore();

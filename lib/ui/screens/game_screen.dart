@@ -619,7 +619,7 @@ class _Controls extends StatelessWidget {
     final hasAim = role == 'full' || role == 'gunner';
     // Controls shrink on short screens so the HUD and the fire button never
     // fight for the same band at 640x360 or with large text.
-    final size = (MediaQuery.sizeOf(context).height * .30).clamp(96.0, 140.0) * settings.joystickScale;
+    final size = (MediaQuery.sizeOf(context).height * .32).clamp(120.0, 170.0) * settings.joystickScale;
     final bottom = 24 + MediaQuery.paddingOf(context).bottom;
     // Large system text would make the fire/reload labels collide; cap the
     // pads at 1.3x so every control keeps its own label.
@@ -628,8 +628,8 @@ class _Controls extends StatelessWidget {
     // On a 640x360 phone the action buttons cover pickups in the field; a
     // smaller pair against the edge keeps the world readable.
     final short = MediaQuery.sizeOf(context).height < 420;
-    final fireRadius = short ? 38.0 : 46.0;
-    final reloadRadius = short ? 30.0 : 34.0;
+    final fireRadius = short ? 38.0 : 50.0;
+    final reloadRadius = short ? 30.0 : 38.0;
     return MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
       child: LayoutBuilder(
@@ -701,18 +701,6 @@ class _Controls extends StatelessWidget {
                   onUp: () => session.setInteractHeld(false),
                 ),
               ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 4,
-              child: IgnorePointer(
-                child: Text(
-                  role == 'mover' ? 'تحريك + تفاعل' : role == 'gunner' ? 'تصويب + ضرب' : 'تحكم كامل',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontFamily: 'Cairo', fontSize: 11, color: Color(0x88FFF8E8)),
-                ),
-              ),
-            ),
           ],
         );
       },
@@ -749,7 +737,7 @@ class _JoystickState extends State<_Joystick> {
   void _update(Offset local) {
     final center = Offset(widget.size / 2, widget.size / 2);
     final delta = local - center;
-    final radius = widget.size * .38;
+    final radius = widget.size * .35;
     final v = delta / radius;
     final clamped = v.distance > 1 ? v / v.distance : v;
     setState(() => _value = clamped);
@@ -758,7 +746,7 @@ class _JoystickState extends State<_Joystick> {
 
   @override
   Widget build(BuildContext context) {
-    final knob = widget.size * .34;
+    final knob = widget.size * .30;
     final travel = (widget.size - knob) / 2;
     return SizedBox(
       width: widget.size,
