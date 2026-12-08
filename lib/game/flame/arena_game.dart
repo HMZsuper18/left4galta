@@ -62,7 +62,15 @@ class ArenaGame extends FlameGame {
     _followLocal(force: true);
   }
 
-  Future<Sprite> _sprite(String path) async => Sprite(await images.load(path));
+  Future<Sprite> _sprite(String path, {ui.Rect? frame}) async {
+    final image = await images.load(path);
+    if (frame == null) return Sprite(image);
+    return Sprite(
+      image,
+      srcPosition: Vector2(frame.left, frame.top),
+      srcSize: Vector2(frame.width, frame.height),
+    );
+  }
 
   @override
   void update(double dt) {
@@ -443,10 +451,14 @@ class _PickupView extends PositionComponent {
         molotov ? const Color(0xFFFF8A3D) : const Color(0xFFF7F1DF),
         BlendMode.modulate,
       );
+    final frame = GameData.instance.weaponFrames[pickup.weaponId];
+    final aspect = frame == null ? 2.0 : frame.width / frame.height;
+    final height = 28.0;
+    final width = (height * aspect).clamp(24.0, 96.0);
     canvas.drawImageRect(
       sprite.image,
       sprite.src,
-      Rect.fromCenter(center: Offset.zero, width: 46, height: 46),
+      Rect.fromCenter(center: Offset.zero, width: width, height: height),
       paint,
     );
   }

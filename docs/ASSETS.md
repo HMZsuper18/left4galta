@@ -6,8 +6,9 @@ All art here is original to Left 4 Galta. The Bon Bon mini-game was used only as
 
 - 512 x 512 RGBA PNG.
 - Facing +X. The game rotates the sprite to the aim angle.
+- True overhead construction: the head sits on the pivot, shoulders and body are centred around it, and the face is a forward wedge, not a profile.
 - No baked shadow, team ring or muzzle flash.
-- Content stays inside a 440 px safe circle.
+- Content stays inside a 440 px safe circle (x 36-476).
 
 | File | Role |
 | --- | --- |
@@ -23,7 +24,7 @@ All art here is original to Left 4 Galta. The Bon Bon mini-game was used only as
 | `zombie_screamer.png` | pale long-haired screamer |
 | `zombie_boss.png` | spiked chapter boss |
 
-The 16 ids in `assets/data/zombies.json` map onto the seven zombie files, with tint variation for sub-types.
+The 16 ids in `assets/data/zombies.json` map onto the seven zombie files by shape. Tints are white so the painted palette is authoritative.
 
 ## Weapon pickups
 
@@ -31,6 +32,7 @@ The 16 ids in `assets/data/zombies.json` map onto the seven zombie files, with t
 - Horizontal, muzzle to +X.
 - Drawn in a 46 x 46 logical box, preserving the square source aspect.
 - One warm orange accent per weapon for pickup readability.
+- `assets/data/weapon_frames.json` stores each texture's opaque source rectangle. Pickups draw at a fixed 28 px height and take their width from that frame, so a pistol does not become as long as an AK.
 
 | File | Weapon |
 | --- | --- |

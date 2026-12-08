@@ -73,8 +73,8 @@
     "texture": "zombie_brute.png",
     "tint": [
       255,
-      186,
-      174,
+      255,
+      255,
       255
     ],
     "behavior": "charger.gd"
@@ -93,8 +93,8 @@
     "texture": "zombie_spitter.png",
     "tint": [
       255,
-      208,
-      158,
+      255,
+      255,
       255
     ],
     "behavior": "exploder.gd"
@@ -112,9 +112,9 @@
     "scale_mul": 1.35,
     "texture": "zombie_spitter.png",
     "tint": [
-      218,
       255,
-      174,
+      255,
+      255,
       255
     ],
     "behavior": "gasbag.gd"
@@ -133,8 +133,8 @@
     "texture": "zombie_screamer.png",
     "tint": [
       255,
-      208,
-      226,
+      255,
+      255,
       255
     ],
     "behavior": "hugger.gd"
@@ -153,8 +153,8 @@
     "texture": "zombie_runner.png",
     "tint": [
       255,
-      214,
-      190,
+      255,
+      255,
       255
     ],
     "behavior": "leaper.gd"
@@ -192,8 +192,8 @@
     "scale_mul": 1.0,
     "texture": "zombie_screamer.png",
     "tint": [
-      218,
-      192,
+      255,
+      255,
       255,
       255
     ],
@@ -233,8 +233,8 @@
     "texture": "zombie_screamer.png",
     "tint": [
       255,
-      216,
-      250,
+      255,
+      255,
       255
     ],
     "behavior": "screamer.gd"
@@ -272,8 +272,8 @@
     "scale_mul": 1.1,
     "texture": "zombie_spitter.png",
     "tint": [
-      190,
-      220,
+      255,
+      255,
       255,
       255
     ],
@@ -313,8 +313,8 @@
     "texture": "zombie_boss.png",
     "tint": [
       255,
-      236,
-      178,
+      255,
+      255,
       255
     ],
     "behavior": "titan.gd"

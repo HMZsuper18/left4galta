@@ -7,6 +7,7 @@ game rotates the whole sprite to the aim angle.
 """
 from __future__ import annotations
 
+import json
 import os
 from PIL import Image, ImageDraw
 
@@ -76,218 +77,205 @@ def add_shading(img: Image.Image, shapes):
 
 
 def player(path, shirt, shirt_dark, pants, skin, hair, accent,
-           helmet=None, cap=None, ponytail=False, hood=False, smg=False):
+           helmet=None, cap=None, ponytail=False, hood=False, smg=False,
+           body_w=190, gun_len=120, pack=True):
     img = canvas(CH)
     d = ImageDraw.Draw(img)
     ink = INK
 
-    # Legs and boots, behind the body.
-    rr(d, [128, 286, 198, 414], 26, pants, width=9)
-    rr(d, [186, 306, 252, 428], 26, pants, width=9)
-    rr(d, [118, 390, 196, 438], 13, (28, 32, 40, 255), width=7)
-    rr(d, [190, 404, 266, 452], 13, (28, 32, 40, 255), width=7)
-    # Knee pads.
-    ell(d, [154, 330, 190, 366], (38, 44, 52, 255), width=6)
-    ell(d, [210, 348, 246, 384], (38, 44, 52, 255), width=6)
+    # Legs and boots, behind the body. Seen from overhead, they sit on the -X
+    # side of the torso, not below it.
+    rr(d, [96, 182, 178, 240], 24, pants, width=9)
+    rr(d, [96, 274, 178, 334], 24, pants, width=9)
+    rr(d, [68, 190, 118, 232], 18, (28, 32, 40, 255), width=7)
+    rr(d, [68, 284, 118, 328], 18, (28, 32, 40, 255), width=7)
+    ell(d, [116, 196, 152, 228], (38, 44, 52, 255), width=6)
+    ell(d, [116, 288, 152, 320], (38, 44, 52, 255), width=6)
 
-    # Backpack / hood mass.
-    rr(d, [90, 182, 180, 336], 34, shirt_dark, width=10)
-    d.line([p(110), p(206), p(110), p(316)], fill=(0, 0, 0, 55), width=p(7))
-    rr(d, [108, 210, 158, 256], 14, (0, 0, 0, 45), width=0)
+    # Backpack or hood mass.
+    if pack:
+        rr(d, [76, 176, 176, 338], 32, shirt_dark, width=10)
+        d.line([p(96), p(200), p(96), p(316)], fill=(0, 0, 0, 55), width=p(7))
+        rr(d, [94, 204, 144, 250], 14, (0, 0, 0, 45), width=0)
 
-    # Torso.
-    ell(d, [136, 176, 344, 374], shirt, width=11)
-    # Vest panels and shoulder straps.
-    rr(d, [162, 198, 320, 352], 24, shirt_dark, width=8)
-    d.line([p(194), p(198), p(206), p(348)], fill=(15, 18, 22, 220), width=p(9))
-    d.line([p(264), p(198), p(272), p(348)], fill=(15, 18, 22, 220), width=p(9))
-    d.line([p(196), p(268), p(270), p(268)], fill=(15, 18, 22, 180), width=p(7))
-    # Pouches.
-    rr(d, [178, 304, 228, 344], 9, (42, 48, 44, 255), width=6)
-    rr(d, [236, 304, 286, 344], 9, (42, 48, 44, 255), width=6)
-    d.line([p(186), p(320), p(220), p(320)], fill=(0, 0, 0, 80), width=p(4))
-    d.line([p(244), p(320), p(278), p(320)], fill=(0, 0, 0, 80), width=p(4))
-    # Team patch.
-    rr(d, [178, 230, 218, 266], 8, accent, width=5)
+    # Torso: a broad top-down oval, centred slightly behind the head.
+    ell(d, [118, 158, 118 + body_w, 362], shirt, width=11)
+    rr(d, [145, 188, 118 + body_w - 14, 338], 24, shirt_dark, width=8)
+    d.line([p(178), p(190), p(186), p(334)], fill=(15, 18, 22, 220), width=p(9))
+    d.line([p(246), p(190), p(254), p(334)], fill=(15, 18, 22, 220), width=p(9))
+    d.line([p(180), p(260), p(252), p(260)], fill=(15, 18, 22, 180), width=p(7))
+    rr(d, [164, 300, 214, 338], 9, (42, 48, 44, 255), width=6)
+    rr(d, [222, 300, 272, 338], 9, (42, 48, 44, 255), width=6)
+    rr(d, [164, 222, 204, 258], 8, accent, width=5)
 
-    # Upper arms and forearms.
-    limb(d, [(286, 222), (382, 250)], shirt, width=46, ow=9)
-    limb(d, [(286, 344), (382, 314)], shirt, width=46, ow=9)
-    limb(d, [(372, 250), (426, 268)], (38, 42, 50, 255), width=34, ow=8)
-    limb(d, [(372, 314), (426, 296)], (38, 42, 50, 255), width=34, ow=8)
-    # Shoulder pads.
-    ell(d, [262, 188, 342, 254], shirt_dark, width=8)
-    ell(d, [262, 318, 342, 378], shirt_dark, width=8)
+    # Shoulders and arms, reaching +X.
+    shoulder = 118 + body_w - 18
+    ell(d, [shoulder - 30, 174, shoulder + 34, 238], shirt_dark, width=8)
+    ell(d, [shoulder - 30, 300, shoulder + 34, 362], shirt_dark, width=8)
+    limb(d, [(shoulder, 206), (382, 228)], shirt, width=46, ow=9)
+    limb(d, [(shoulder, 314), (382, 288)], shirt, width=46, ow=9)
+    limb(d, [(372, 228), (408, 244)], (38, 42, 50, 255), width=34, ow=8)
+    limb(d, [(372, 288), (408, 272)], (38, 42, 50, 255), width=34, ow=8)
 
-    # Rifle or SMG.
-    if smg:
-        rr(d, [330, 270, 470, 302], 7, (54, 60, 70, 255), width=8)
-        d.rectangle(box([464, 278, 486, 294]), fill=(28, 32, 40, 255), outline=ink, width=p(4))
-        rr(d, [382, 300, 408, 338], 5, (38, 43, 52, 255), width=5)
-        d.rectangle(box([338, 276, 372, 282]), fill=(104, 116, 132, 255))
-        d.line([p(352), p(266), p(380), p(266)], fill=ink, width=p(6))
-    else:
-        rr(d, [312, 272, 478, 304], 8, (54, 60, 70, 255), width=9)
-        d.rectangle(box([472, 280, 500, 296]), fill=(28, 32, 40, 255), outline=ink, width=p(4))
-        rr(d, [360, 298, 390, 344], 6, (38, 43, 52, 255), width=6)
-        d.rectangle(box([324, 278, 356, 284]), fill=(104, 116, 132, 255))
-        d.line([p(340), p(266), p(368), p(266)], fill=ink, width=p(6))
-        d.line([p(420), p(266), p(444), p(266)], fill=ink, width=p(5))
-        # Wooden handguard for some survivors.
-        if shirt[0] > 140 and shirt[1] < 130:
-            rr(d, [390, 274, 438, 302], 5, (126, 82, 48, 255), width=5)
+    # Gun radiating along +X from the centre line.
+    end = 336 + gun_len
+    rr(d, [330, 238, end, 274], 8, (54, 60, 70, 255), width=9)
+    d.rectangle(box([end - 2, 246, end + 14, 266]), fill=(28, 32, 40, 255), outline=ink, width=p(4))
+    rr(d, [378, 270, 406, 314], 6, (38, 43, 52, 255), width=6)
+    d.rectangle(box([344, 244, 374, 250]), fill=(104, 116, 132, 255))
+    d.line([p(356), p(232), p(384), p(232)], fill=ink, width=p(6))
+    if not smg:
+        d.line([p(414), p(232), p(438), p(232)], fill=ink, width=p(5))
+        if shirt[0] > 140 and shirt[1] < 150:
+            rr(d, [386, 240, 430, 272], 5, (126, 82, 48, 255), width=5)
 
-    # Gloves over the gun.
-    ell(d, [414, 254, 452, 286], (35, 39, 48, 255), width=6)
-    ell(d, [414, 286, 452, 318], (35, 39, 48, 255), width=6)
+    # Gloves wrapping the grip.
+    ell(d, [366, 218, 404, 252], (35, 39, 48, 255), width=6)
+    ell(d, [366, 262, 404, 296], (35, 39, 48, 255), width=6)
+    for i in range(3):
+        d.line([p(374 + i * 9), p(228), p(380 + i * 9), p(216)], fill=(58, 64, 76, 255), width=p(6))
 
-    # Head.
+    # Head on the pivot. The face is a narrow wedge at the front, so 90/180/270
+    # keep the head upright instead of exposing a profile.
     if ponytail:
-        poly(d, [(314, 140), (292, 190), (300, 246), (338, 236), (334, 168)], hair, width=7)
+        poly(d, [(176, 218), (150, 246), (160, 306), (204, 300), (196, 236)], hair, width=7)
     if hood:
-        ell(d, [286, 194, 378, 282], shirt_dark, width=8)
-    ell(d, [300, 110, 442, 252], hair, width=10)
-    ell(d, [348, 136, 442, 234], skin, width=7)
-    ell(d, [316, 178, 352, 220], skin, width=6)  # ear
-    # Hair fringe / helmet / cap.
-    if helmet:
-        d.chord(box([296, 102, 446, 254]), 180, 360, fill=helmet, outline=ink, width=p(10))
-        d.line([p(304), p(166), p(442), p(166)], fill=(20, 26, 20, 170), width=p(6))
-        rr(d, [362, 160, 430, 176], 4, (255, 255, 255, 35), width=0)
-    elif cap:
-        d.chord(box([296, 104, 446, 252]), 180, 360, fill=cap, outline=ink, width=p(10))
-        d.rectangle(box([410, 158, 454, 170]), fill=cap, outline=ink, width=p(5))
-    else:
-        d.chord(box([296, 104, 442, 250]), 190, 350, fill=hair, outline=ink, width=p(8))
-    # Eye, brow, mouth.
-    d.ellipse(box([396, 166, 410, 180]), fill=(36, 30, 26, 255))
-    d.ellipse(box([400, 169, 405, 174]), fill=(255, 248, 230, 255))
-    d.line([p(390), p(160), p(414), p(158)], fill=ink, width=p(4))
-    d.line([p(400), p(202), p(430), p(202)], fill=(112, 62, 54, 255), width=p(4))
-    # Headset for the soldier.
-    if helmet:
-        d.arc(box([342, 142, 446, 232]), 30, 150, fill=(40, 46, 44, 255), width=p(5))
-        d.line([p(384), p(204), p(396), p(228)], fill=(40, 46, 44, 255), width=p(4))
+        ell(d, [168, 184, 302, 328], shirt_dark, width=8)
+    ell(d, [176, 176, 336, 336], hair if not (helmet or cap) else (helmet or cap), width=10)
+    # Ears at the sides of the head.
+    ell(d, [222, 166, 254, 198], skin, width=5)
+    ell(d, [222, 314, 254, 346], skin, width=5)
+    # Face wedge.
+    ell(d, [300, 210, 340, 302], skin, width=5)
+    ell(d, [310, 224, 324, 238], fill=(36, 30, 26, 255), outline=None, width=0)
+    ell(d, [310, 274, 324, 288], fill=(36, 30, 26, 255), outline=None, width=0)
+    d.line([p(308), p(214), p(326), p(212)], fill=ink, width=p(4))
+    d.line([p(308), p(298), p(326), p(300)], fill=ink, width=p(4))
+    d.line([p(326), p(248), p(338), p(248)], fill=(112, 62, 54, 255), width=p(4))
 
-    # Shading and highlights. Light comes from the upper-left.
+    # Cap / helmet details sit over the back of the head.
+    if helmet:
+        d.arc(box([180, 180, 332, 332]), 190, 350, fill=None, width=p(6))
+        d.line([p(200), p(224), p(200), p(288)], fill=(24, 30, 24, 170), width=p(6))
+        d.line([p(220), p(202), p(310), p(202)], fill=(255, 255, 255, 30), width=p(5))
+        d.arc(box([220, 170, 320, 342]), 30, 150, fill=(40, 46, 44, 255), width=p(5))
+    elif cap:
+        d.chord(box([178, 176, 336, 336]), 180, 360, fill=cap, outline=ink, width=p(9))
+        d.rectangle(box([310, 238, 344, 276]), fill=cap, outline=ink, width=p(5))
+    else:
+        d.chord(box([176, 176, 336, 336]), 190, 350, fill=hair, outline=ink, width=p(8))
+
+    # Shading and highlights.
     img = add_shading(img, [
-        ('e', [150, 230, 300, 370], (0, 0, 0, 45)),
-        ('e', [220, 300, 340, 372], (0, 0, 0, 50)),
-        ('e', [152, 188, 282, 236], (255, 255, 255, 35)),
-        ('p', [(160, 360), (240, 360), (220, 420), (140, 404)], (0, 0, 0, 35)),
+        ('e', [132, 200, 292, 362], (0, 0, 0, 45)),
+        ('e', [150, 176, 270, 226], (255, 255, 255, 35)),
+        ('p', [(110, 320), (190, 320), (170, 380), (90, 364)], (0, 0, 0, 35)),
     ])
-    # Scuffs and blood.
     img = overlay(img, lambda sd: (
-        sd.ellipse(box([190, 330, 214, 348]), fill=(92, 42, 34, 110)),
-        sd.ellipse(box([300, 300, 318, 316]), fill=(92, 42, 34, 90)),
+        sd.ellipse(box([164, 318, 188, 336]), fill=(92, 42, 34, 110)),
+        sd.ellipse(box([282, 300, 300, 316]), fill=(92, 42, 34, 90)),
     ))
     finish(img, path, CH)
 
 
 def zombie(path, skin, shirt, dark, bulky=1.0, armored=False, bloated=False,
-           screamer=False, boss=False, runner=False):
+           screamer=False, boss=False, runner=False, body_w=190, head_r=70,
+           one_arm=False):
     img = canvas(CH)
     d = ImageDraw.Draw(img)
     ink = INK
 
-    # Legs.
-    lw = 62 * bulky
-    rr(d, [112, 288, 112 + lw, 420], 24, dark, width=9)
-    rr(d, [184, 310, 184 + lw, 436], 24, dark, width=9)
-    rr(d, [102, 400, 178, 448], 12, (26, 30, 36, 255), width=7)
-    rr(d, [190, 414, 268, 460], 12, (26, 30, 36, 255), width=7)
+    # Legs behind the body.
+    rr(d, [92, 184, 178, 242], 24, dark, width=9)
+    rr(d, [92, 274, 178, 334], 24, dark, width=9)
+    rr(d, [64, 192, 116, 234], 18, (26, 30, 36, 255), width=7)
+    rr(d, [64, 282, 116, 326], 18, (26, 30, 36, 255), width=7)
 
-    # Torso.
-    bw = 200 * bulky
-    bh = 196 * (1.12 if bloated else 1.0)
-    ell(d, [110, 174, 110 + bw, 174 + bh], skin, width=11)
-    # Torn shirt.
-    poly(d, [(132, 190), (222, 210), (170, 286)], shirt, width=7)
-    poly(d, [(220, 320), (300, 286), (286, 360)], shirt, width=7)
+    # Main mass, behind the head.
+    ell(d, [118, 158, 118 + body_w, 362], skin, width=11)
+    poly(d, [(136, 176), (222, 198), (172, 276)], shirt, width=7)
+    poly(d, [(212, 312), (292, 280), (276, 354)], shirt, width=7)
     if bloated:
-        ell(d, [166, 260, 320, 388], (148, 190, 96, 255), width=7)
-        ell(d, [192, 290, 280, 360], (198, 224, 108, 90), width=0)
-        # Acid drips.
-        for x, y in [(180, 384), (210, 398), (252, 388), (286, 402)]:
+        ell(d, [156, 266, 348, 390], (148, 190, 96, 255), width=7)
+        ell(d, [184, 294, 276, 362], (198, 224, 108, 90), width=0)
+        for x, y in [(172, 382), (204, 396), (246, 386), (280, 400)]:
             ell(d, [x, y, x + 15, y + 26], (152, 196, 74, 255), width=4)
     else:
         for i in range(3):
-            d.line([p(150), p(230 + i * 24), p(226), p(236 + i * 24)],
+            d.line([p(142), p(222 + i * 24), p(220), p(228 + i * 24)],
                    fill=(126, 126, 118, 190), width=p(6))
 
-    # Arms reaching forward.
-    reach = 452 if not boss else 476
-    limb(d, [(286, 212), (reach, 130 if not screamer else 112)], skin, width=int(34 * bulky), ow=9)
-    limb(d, [(286, 326), (reach, 382)], skin, width=int(34 * bulky), ow=9)
-    ell(d, [reach - 8, 106 if not screamer else 90, reach + 34, 154 if not screamer else 132], skin, width=6)
-    ell(d, [reach - 8, 360, reach + 34, 410], skin, width=6)
-    # Claws.
-    for i in range(3):
-        yy = (116 if not screamer else 98) + i * 12
-        limb(d, [(reach + 22, yy), (reach + 44, yy - 4)], (236, 232, 218, 255), width=6, ow=3)
-    for i in range(3):
-        yy = 372 + i * 11
-        limb(d, [(reach + 22, yy), (reach + 44, yy + 3)], (236, 232, 218, 255), width=6, ow=3)
-
-    # Head with a forward jaw.
-    hx, hy, hr = 344, 174, 66 if not boss else 78
-    ell(d, [hx - hr, hy - hr, hx + hr, hy + hr], skin, width=11)
-    # Long, stringy hair for the screamer.
-    if screamer:
-        for i in range(6):
-            d.line([p(hx - 48 + i * 14), p(hy - 44), p(hx - 78 + i * 10), p(hy + 42)],
-                   fill=(44, 32, 40, 255), width=p(10))
-    # Jaw.
-    ell(d, [hx + 18, hy - 22, hx + 88, hy + 44], skin, width=7)
-    # Eye.
-    d.ellipse(box([hx + 26, hy - 32, hx + 50, hy - 8]), fill=(228, 52, 46, 255))
-    d.ellipse(box([hx + 33, hy - 27, hx + 42, hy - 18]), fill=(255, 240, 200, 255))
-    # Mouth.
-    if screamer:
-        ell(d, [hx + 30, hy + 4, hx + 80, hy + 42], (54, 20, 24, 255), width=5)
-        for i in range(4):
-            d.rectangle(box([hx + 38 + i * 10, hy + 8, hx + 42 + i * 10, hy + 20]), fill=(240, 232, 210, 255))
-    else:
-        d.line([p(hx + 34), p(hy + 22), p(hx + 72), p(hy + 18)], fill=(54, 20, 24, 255), width=p(7))
+    # Arms reaching +X. Normal has one arm hanging so its silhouette differs
+    # from the runner at a glance.
+    shoulder = 118 + body_w - 16
+    reach = 426 if not boss else 424
+    limb(d, [(shoulder, 204), (reach, 176)], skin, width=int(34 * bulky), ow=9)
+    if one_arm:
+        limb(d, [(shoulder, 314), (330, 356), (360, 382)], skin, width=int(30 * bulky), ow=9)
+        ell(d, [344, 350, 386, 394], skin, width=6)
         for i in range(3):
-            d.line([p(hx + 40 + i * 9), p(hy + 18), p(hx + 44 + i * 9), p(hy + 28)],
-                   fill=(240, 232, 210, 255), width=p(4))
+            yy = 356 + i * 10
+            limb(d, [(372, yy), (394, yy + 4)], (236, 232, 218, 255), width=6, ow=3)
+    else:
+        limb(d, [(shoulder, 314), (reach, 338)], skin, width=int(34 * bulky), ow=9)
+        ell(d, [reach - 8, 318, reach + 32, 358], skin, width=6)
+        for i in range(3):
+            yy = 326 + i * 10
+            limb(d, [(reach + 20, yy), (reach + 42, yy + 3)], (236, 232, 218, 255), width=6, ow=3)
+    ell(d, [reach - 8, 158, reach + 32, 198], skin, width=6)
+    for i in range(3):
+        yy = 166 + i * 10
+        limb(d, [(reach + 20, yy), (reach + 42, yy - 3)], (236, 232, 218, 255), width=6, ow=3)
+
+    # Head on the pivot, with two forward eyes instead of a profile face.
+    hx, hy = 256, 256
+    ell(d, [hx - head_r, hy - head_r, hx + head_r, hy + head_r], skin, width=11)
+    ell(d, [hx + head_r - 32, hy - 40, hx + head_r + 8, hy + 40], skin, width=6)
+    d.ellipse(box([hx + head_r - 4, hy - 30, hx + head_r + 14, hy - 12]), fill=(228, 52, 46, 255))
+    d.ellipse(box([hx + head_r - 4, hy + 12, hx + head_r + 14, hy + 30]), fill=(228, 52, 46, 255))
+    d.ellipse(box([hx + head_r + 2, hy - 25, hx + head_r + 8, hy - 19]), fill=(255, 240, 200, 255))
+    d.ellipse(box([hx + head_r + 2, hy + 17, hx + head_r + 8, hy + 23]), fill=(255, 240, 200, 255))
+    if screamer:
+        ell(d, [hx + head_r - 2, hy - 18, hx + head_r + 26, hy + 26], (54, 20, 24, 255), width=5)
+        for i in range(4):
+            d.rectangle(box([hx + head_r + 4 + i * 7, hy - 12, hx + head_r + 8 + i * 7, hy - 2]),
+                        fill=(240, 232, 210, 255))
+    else:
+        d.line([p(hx + head_r + 2), p(hy - 8), p(hx + head_r + 24), p(hy - 6)], fill=(54, 20, 24, 255), width=p(5))
+        for i in range(3):
+            d.line([p(hx + head_r + 4 + i * 7), p(hy - 8), p(hx + head_r + 8 + i * 7), p(hy + 2)],
+                   fill=(240, 232, 210, 255), width=p(3))
 
     if runner:
-        # Wild hair tufts.
         for i in range(4):
-            poly(d, [(hx - 54, hy - 34 + i * 16), (hx - 82, hy - 44 + i * 16), (hx - 56, hy - 18 + i * 16)],
-                 dark, width=4)
-
+            poly(d, [(178, 208 + i * 22), (142, 196 + i * 22), (176, 234 + i * 22)], dark, width=4)
     if armored:
-        # Heavy chest plate, helmet and shield.
-        rr(d, [128, 190, 286, 322], 26, (122, 134, 150, 255), width=9)
-        rr(d, [148, 214, 266, 292], 16, (80, 92, 108, 255), width=6)
-        d.chord(box([hx - 70, hy - 70, hx + 74, hy + 42]), 180, 360,
+        rr(d, [128, 184, 292, 336], 26, (122, 134, 150, 255), width=9)
+        rr(d, [150, 210, 270, 310], 16, (80, 92, 108, 255), width=6)
+        d.chord(box([hx - head_r, hy - head_r, hx + head_r, hy + head_r]), 180, 360,
                 fill=(92, 104, 120, 255), outline=ink, width=p(10))
-        rr(d, [hx - 54, hy - 30, hx + 52, hy - 6], 5, (58, 66, 78, 255), width=5)
-        ell(d, [350, 290, 462, 402], (72, 82, 98, 255), width=8)
-        ell(d, [372, 312, 442, 382], (112, 122, 138, 255), width=5)
-
+        # Broad shield in front.
+        rr(d, [340, 274, 460, 392], 18, (72, 82, 98, 255), width=8)
+        rr(d, [360, 294, 440, 372], 12, (112, 122, 138, 255), width=5)
+        d.line([p(400), p(286), p(400), p(380)], fill=(58, 66, 78, 255), width=p(6))
     if boss:
-        # Spikes, heavy shoulders, ember eyes.
         for i in range(5):
-            x = 122 + i * 34
-            poly(d, [(x, 176), (x + 20, 116), (x + 42, 176)], (72, 36, 34, 255), width=6)
-        ell(d, [96, 210, 176, 306], (88, 42, 40, 255), width=8)
-        ell(d, [280, 316, 360, 412], (88, 42, 40, 255), width=8)
-        d.line([p(hx + 42), p(hy - 60), p(hx + 58), p(hy - 104)], fill=(48, 24, 22, 255), width=p(11))
-        d.line([p(hx + 70), p(hy - 54), p(hx + 98), p(hy - 88)], fill=(48, 24, 22, 255), width=p(9))
+            x = 108 + i * 30
+            poly(d, [(x, 208), (x - 20, 160), (x + 18, 188)], (72, 36, 34, 255), width=6)
+        ell(d, [86, 220, 170, 316], (88, 42, 40, 255), width=8)
+        ell(d, [260, 320, 344, 408], (88, 42, 40, 255), width=8)
+        d.line([p(hx - head_r - 8), p(hy - 44), p(hx - head_r - 42), p(hy - 82)], fill=(48, 24, 22, 255), width=p(11))
+        d.line([p(hx - head_r - 8), p(hy + 44), p(hx - head_r - 42), p(hy + 82)], fill=(48, 24, 22, 255), width=p(9))
 
-    # Shading and blood.
+    # Shading, blood and highlights.
     img = add_shading(img, [
-        ('e', [150, 250, 300, 388], (0, 0, 0, 55)),
-        ('e', [170, 190, 300, 250], (255, 255, 255, 28)),
-        ('p', [(140, 350), (230, 350), (210, 430), (120, 414)], (0, 0, 0, 40)),
+        ('e', [140, 220, 296, 388], (0, 0, 0, 55)),
+        ('e', [160, 180, 286, 242], (255, 255, 255, 28)),
+        ('p', [(120, 326), (208, 326), (190, 404), (104, 386)], (0, 0, 0, 40)),
     ])
     img = overlay(img, lambda sd: (
-        sd.ellipse(box([170, 330, 208, 362]), fill=(92, 16, 18, 140)),
-        sd.ellipse(box([300, 382, 330, 402]), fill=(92, 16, 18, 120)),
+        sd.ellipse(box([156, 326, 194, 356]), fill=(92, 16, 18, 140)),
+        sd.ellipse(box([286, 378, 316, 398]), fill=(92, 16, 18, 120)),
     ))
     finish(img, path, CH)
 
@@ -310,7 +298,9 @@ def weapon(path, kind):
         rr(d, [62, 102, 186, 134], 8, metal, width=6)
         d.rectangle(box([184, 110, 222, 126]), fill=dark, outline=ink, width=p(4))
         poly(d, [(74, 132), (116, 132), (100, 202), (62, 202)], dark, width=5)
-        d.arc(box([94, 128, 142, 172]), 0, 180, fill=ink, width=p(5))
+        # Trigger guard attached to slide and grip.
+        d.line([(p(92), p(132)), (p(92), p(160)), (p(116), p(172)), (p(140), p(160)), (p(140), p(134))], fill=ink, width=p(6))
+        d.line([(p(96), p(134)), (p(96), p(158)), (p(116), p(168)), (p(136), p(158)), (p(136), p(134))], fill=metal, width=p(3))
         rr(d, [80, 94, 104, 108], 3, metal_hi, width=3)
         rr(d, [58, 118, 92, 130], 3, accent, width=3)
         d.rectangle(box([188, 104, 206, 110]), fill=metal_hi)
@@ -320,6 +310,7 @@ def weapon(path, kind):
         rr(d, [170, 106, 224, 142], 6, wood, width=6)
         d.rectangle(box([222, 116, 252, 128]), fill=dark, outline=ink, width=p(4))
         poly(d, [(112, 142), (158, 142), (146, 208), (104, 204)], dark, width=6)
+        poly(d, [(88, 144), (112, 144), (104, 196), (80, 196)], dark, width=5)
         d.line([p(90), p(116), p(166), p(116)], fill=metal_hi, width=p(5))
         d.line([p(190), p(100), p(196), p(112)], fill=dark, width=p(6))
         d.rectangle(box([232, 112, 246, 120]), fill=accent)
@@ -327,12 +318,16 @@ def weapon(path, kind):
         poly(d, [(16, 112), (98, 106), (110, 156), (26, 168)], (52, 74, 56, 255), width=7)
         rr(d, [96, 104, 192, 144], 7, metal, width=7)
         rr(d, [188, 114, 250, 128], 4, dark, width=5)
-        rr(d, [112, 82, 174, 108], 9, dark, width=6)
-        ell(d, [122, 84, 140, 106], metal_hi, width=3)
-        ell(d, [150, 84, 168, 106], metal_hi, width=3)
-        d.line([p(182), p(132), p(206), p(158)], fill=metal_hi, width=p(6))
-        d.line([p(150), p(146), p(150), p(196)], fill=dark, width=p(5))
-        d.line([p(132), p(196), p(162), p(196)], fill=dark, width=p(5))
+        rr(d, [110, 82, 178, 108], 11, dark, width=6)
+        rr(d, [118, 86, 130, 104], 4, metal_hi, width=3)
+        rr(d, [160, 86, 172, 104], 4, metal_hi, width=3)
+        rr(d, [136, 104, 154, 116], 3, metal_hi, width=3)
+        # Bipod with a collar on the barrel.
+        rr(d, [196, 126, 210, 140], 3, metal_hi, width=3)
+        d.line([(p(202), p(138)), (p(186), p(194))], fill=dark, width=p(6))
+        d.line([(p(204), p(138)), (p(220), p(194))], fill=dark, width=p(6))
+        d.line([(p(182), p(194)), (p(192), p(194))], fill=dark, width=p(4))
+        d.line([(p(216), p(194)), (p(226), p(194))], fill=dark, width=p(4))
         d.rectangle(box([206, 108, 222, 114]), fill=accent)
     elif kind == 'minigun':
         rr(d, [38, 100, 150, 166], 16, metal, width=7)
@@ -347,15 +342,18 @@ def weapon(path, kind):
         rr(d, [48, 112, 190, 146], 8, metal, width=7)
         rr(d, [186, 118, 230, 132], 4, dark, width=5)
         rr(d, [110, 144, 142, 216], 5, dark, width=5)
-        d.line([p(22), p(118), p(54), p(118)], fill=dark, width=p(6))
-        d.line([p(22), p(118), p(22), p(150)], fill=dark, width=p(6))
-        d.line([p(22), p(150), p(54), p(146)], fill=dark, width=p(6))
+        rr(d, [16, 114, 58, 150], 7, dark, width=5)
+        rr(d, [26, 122, 52, 142], 4, metal_hi, width=3)
+        d.line([(p(54), p(130)), (p(70), p(130))], fill=metal_hi, width=p(7))
         d.line([p(62), p(122), p(150), p(122)], fill=metal_hi, width=p(5))
         d.rectangle(box([70, 138, 94, 146]), fill=accent)
     elif kind == 'mp5':
         rr(d, [54, 108, 184, 146], 10, metal, width=7)
         rr(d, [178, 116, 222, 132], 4, dark, width=5)
         poly(d, [(116, 142), (158, 142), (150, 200), (112, 194)], dark, width=6)
+        rr(d, [16, 114, 70, 148], 8, dark, width=5)
+        rr(d, [28, 122, 62, 140], 4, metal_hi, width=3)
+        d.line([(p(66), p(130)), (p(86), p(130))], fill=metal_hi, width=p(6))
         rr(d, [176, 100, 218, 136], 6, dark, width=5)
         d.line([p(70), p(118), p(166), p(118)], fill=metal_hi, width=p(5))
         d.rectangle(box([72, 138, 104, 146]), fill=accent)
@@ -387,38 +385,55 @@ if __name__ == '__main__':
     os.makedirs(WEAPON_OUT, exist_ok=True)
 
     player(os.path.join(CHAR_OUT, 'player_survivor.png'),
-           (168, 112, 72, 255), (108, 68, 42, 255), (48, 54, 68, 255),
+           (196, 150, 96, 255), (120, 82, 48, 255), (48, 54, 68, 255),
            (226, 178, 132, 255), (62, 44, 30, 255), (246, 196, 69, 255),
-           cap=(150, 86, 52, 255))
+           cap=(150, 86, 52, 255), body_w=190, gun_len=120, pack=True)
     player(os.path.join(CHAR_OUT, 'player_soldier.png'),
-           (94, 120, 74, 255), (56, 76, 46, 255), (42, 50, 46, 255),
+           (186, 158, 106, 255), (62, 82, 52, 255), (42, 50, 46, 255),
            (222, 172, 124, 255), (54, 40, 28, 255), (246, 196, 69, 255),
-           helmet=(66, 84, 54, 255))
+           helmet=(66, 84, 54, 255), body_w=210, gun_len=120, pack=False)
     player(os.path.join(CHAR_OUT, 'player_woman.png'),
-           (164, 74, 92, 255), (102, 42, 56, 255), (48, 50, 62, 255),
+           (176, 78, 96, 255), (108, 44, 58, 255), (48, 50, 62, 255),
            (232, 186, 142, 255), (96, 52, 34, 255), (255, 212, 224, 255),
-           ponytail=True, smg=True)
+           ponytail=True, smg=True, body_w=158, gun_len=70, pack=False)
     player(os.path.join(CHAR_OUT, 'player_blue.png'),
-           (70, 108, 168, 255), (42, 68, 114, 255), (40, 48, 64, 255),
+           (78, 116, 176, 255), (42, 68, 114, 255), (40, 48, 64, 255),
            (214, 164, 118, 255), (42, 36, 30, 255), (92, 200, 255, 255),
-           cap=(42, 64, 100, 255), hood=True)
+           cap=(42, 64, 100, 255), hood=True, body_w=180, gun_len=95, pack=True)
 
     zombie(os.path.join(CHAR_OUT, 'zombie_normal.png'),
-           (148, 176, 128, 255), (88, 104, 82, 255), (98, 110, 86, 255))
+           (148, 176, 128, 255), (88, 104, 82, 255), (98, 110, 86, 255),
+           body_w=190, head_r=70, one_arm=True)
     zombie(os.path.join(CHAR_OUT, 'zombie_runner.png'),
-           (176, 172, 140, 255), (150, 60, 48, 255), (94, 66, 54, 255), runner=True)
+           (176, 172, 140, 255), (150, 60, 48, 255), (94, 66, 54, 255),
+           body_w=150, head_r=55, runner=True)
     zombie(os.path.join(CHAR_OUT, 'zombie_armored.png'),
-           (158, 172, 154, 255), (80, 88, 94, 255), (98, 106, 110, 255), armored=True)
+           (158, 172, 154, 255), (80, 88, 94, 255), (98, 106, 110, 255),
+           body_w=210, head_r=60, armored=True)
     zombie(os.path.join(CHAR_OUT, 'zombie_brute.png'),
-           (154, 126, 100, 255), (104, 72, 50, 255), (92, 66, 50, 255), bulky=1.3)
+           (154, 126, 100, 255), (104, 72, 50, 255), (92, 66, 50, 255),
+           body_w=280, head_r=45, bulky=1.3)
     zombie(os.path.join(CHAR_OUT, 'zombie_spitter.png'),
-           (132, 164, 112, 255), (70, 92, 60, 255), (84, 104, 70, 255), bloated=True)
+           (132, 164, 112, 255), (70, 92, 60, 255), (84, 104, 70, 255),
+           body_w=200, head_r=60, bloated=True)
     zombie(os.path.join(CHAR_OUT, 'zombie_screamer.png'),
-           (206, 184, 184, 255), (98, 66, 78, 255), (118, 82, 92, 255), screamer=True)
+           (206, 184, 184, 255), (98, 66, 78, 255), (118, 82, 92, 255),
+           body_w=160, head_r=60, screamer=True)
     zombie(os.path.join(CHAR_OUT, 'zombie_boss.png'),
-           (138, 76, 66, 255), (78, 38, 36, 255), (82, 46, 42, 255), bulky=1.2, boss=True)
+           (138, 76, 66, 255), (78, 38, 36, 255), (82, 46, 42, 255),
+           body_w=260, head_r=78, bulky=1.2, boss=True)
 
+    frames = {}
     for kind in ['pistol', 'ak47', 'awm', 'minigun', 'mp40', 'mp5', 'rpg7', 'shotgun']:
-        weapon(os.path.join(WEAPON_OUT, f'weapon_{kind}.png'), kind)
+        path = os.path.join(WEAPON_OUT, f'weapon_{kind}.png')
+        weapon(path, kind)
+        bbox = Image.open(path).getchannel('A').getbbox()
+        if bbox:
+            frames[kind] = [bbox[0], bbox[1], bbox[2] - bbox[0], bbox[3] - bbox[1]]
+        else:
+            frames[kind] = [0, 0, WP, WP]
+    with open(os.path.join(ROOT, 'assets', 'data', 'weapon_frames.json'), 'w') as f:
+        json.dump(frames, f, indent=2)
+        f.write('\n')
 
     print('generated', len(os.listdir(CHAR_OUT)), 'character files and', len(os.listdir(WEAPON_OUT)), 'weapon files')
