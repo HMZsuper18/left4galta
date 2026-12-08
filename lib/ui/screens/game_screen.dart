@@ -500,7 +500,7 @@ class _Hud extends StatelessWidget {
                     onUp: () {},
                     child: GameGlyph(
                       GameGlyphType.pause,
-                      size: compact ? 20 : 22,
+                      size: compact ? 26 : 30,
                     ),
                   ),
                 ),
@@ -1152,9 +1152,11 @@ class _ControlsState extends State<_Controls> {
                   radius: actionRadius,
                   onDown: () => widget.session.setInteractHeld(true),
                   onUp: () => widget.session.setInteractHeld(false),
+                  // Glyph at ~61% of the disc: the kit's minimum legible
+                  // ratio at 72 px. The old 46% read as a tiny toolbar icon.
                   child: GameGlyph(
                     GameGlyphType.hand,
-                    size: actionRadius * .92,
+                    size: actionRadius * 1.22,
                     strokeWidth: 1.6,
                   ),
                 ),
@@ -1169,7 +1171,7 @@ class _ControlsState extends State<_Controls> {
                   onUp: () {},
                   child: GameGlyph(
                     GameGlyphType.reload,
-                    size: actionRadius * .92,
+                    size: actionRadius * 1.22,
                     strokeWidth: 1.7,
                   ),
                 ),
