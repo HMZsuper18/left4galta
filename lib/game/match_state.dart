@@ -87,7 +87,7 @@ class PlayerState {
     this.deadT = 0,
     this.gunId = 'pistol',
     this.ammo = 12,
-    this.spare = 4,
+    this.spare = 5,
     this.reloadT = 0,
     this.fireCd = 0,
     this.knifeCd = 0,

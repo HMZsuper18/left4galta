@@ -465,6 +465,29 @@ void main() {
     );
   });
 
+  test('G15 a dropped weapon carries five spare magazines', () {
+    final sim = simulation(GameMode.story2, 1);
+    final player = sim.state.players[1]!;
+    player.pos = const Offset(960, 600);
+    player.gunId = 'pistol';
+    player.ammo = 3;
+    player.spare = 0;
+
+    sim.setInput(1, const InputState(interactPressed: true));
+    sim.update(1 / 60);
+
+    final dropped = sim.state.pickups.values
+        .where((p) => p.kind == 'gun' && p.weaponId == 'pistol' && p.visible)
+        .toList();
+    expect(dropped, isNotEmpty, reason: 'the pistol was not dropped');
+    expect(
+      dropped.last.spare,
+      5,
+      reason: 'a dropped weapon should arrive with five spare magazines',
+    );
+    expect(dropped.last.ammo, 3, reason: 'the loaded rounds should be preserved');
+  });
+
   test('G11 a completed level 50 restores the campaign frontier on load', () async {
     // Reproducer: completed 1..50, unlocked lost/rolled back to 1 (partial
     // restore or downgrade). _repair computes next=51 and skips the write, so

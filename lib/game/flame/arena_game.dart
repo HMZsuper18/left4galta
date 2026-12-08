@@ -48,6 +48,7 @@ class ArenaGame extends FlameGame {
     for (final weapon in GameData.instance.weapons.values) {
       _weaponSprites[weapon.id] = await _sprite(
         'sprites/weapons/${weapon.texture}',
+        frame: GameData.instance.weaponFrames[weapon.id],
       );
     }
     world.add(_FloorView(session.arena, _floor!));

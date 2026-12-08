@@ -101,7 +101,7 @@ class GameSimulation {
       if (weapon != null) {
         player.gunId = weapon.id;
         player.ammo = weapon.magSize;
-        player.spare = weapon.magazines - 1;
+        player.spare = weapon.magazines;
       }
       state.players[player.id] = player;
     }
@@ -664,7 +664,7 @@ class GameSimulation {
     }
     p.gunId = weapon.id;
     p.ammo = nearest.ammo < 0 ? weapon.magSize : nearest.ammo;
-    p.spare = nearest.spare < 0 ? weapon.magazines - 1 : nearest.spare;
+    p.spare = nearest.spare < 0 ? weapon.magazines : nearest.spare;
     p.molotov = false;
     p.reloadT = 0;
     nearest.visible = false;
@@ -993,7 +993,7 @@ class GameSimulation {
     p.gunId = 'pistol';
     final weapon = GameData.instance.weapons['pistol'];
     p.ammo = weapon?.magSize ?? 12;
-    p.spare = (weapon?.magazines ?? 5) - 1;
+    p.spare = weapon?.magazines ?? 5;
     p.molotov = false;
   }
 
@@ -1158,13 +1158,16 @@ class GameSimulation {
 
   void _spawnDroppedPickup(String weaponId, Offset pos, int ammo, int spare) {
     final id = _nextPickupId++;
+    // A dropped weapon is a fresh find: keep its loaded rounds, but every
+    // drop carries five spare magazines so it is never a dead pickup.
+    final magazines = GameData.instance.weapons[weaponId]?.magazines ?? 5;
     state.pickups[id] = PickupState(
       id: id,
       kind: 'gun',
       weaponId: weaponId,
       pos: pos,
       ammo: ammo,
-      spare: spare,
+      spare: magazines,
     );
   }
 
