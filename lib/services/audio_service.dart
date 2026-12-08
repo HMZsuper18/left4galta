@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flame_audio/flame_audio.dart';
 
@@ -57,28 +59,47 @@ class FlameAudioBackend implements SoundBackend {
   /// players and pushed platform-channel work onto the UI thread.
   final Map<String, AudioPool> _pools = {};
 
+  static const _stopAfter = Duration(milliseconds: 1200);
+
   @override
   Future<void> preload(List<String> assets) async {
+    // Decode the files once. Players are built on first use so a menu visit
+    // does not allocate SoundPool voices for clips nobody plays.
     await FlameAudio.audioCache.loadAll(assets);
-    for (final asset in assets) {
-      try {
-        _pools[asset] = await FlameAudio.createPool(
-          asset,
-          minPlayers: 1,
-          maxPlayers: 3,
-        );
-      } catch (_) {
-        // A clip that cannot be pooled still falls back to silence.
-      }
+  }
+
+  Future<AudioPool?> _poolFor(String asset) async {
+    final existing = _pools[asset];
+    if (existing != null) return existing;
+    try {
+      // lowLatency uses a shared Android SoundPool: no AudioTrack thread per
+      // clip. MediaPlayer mode gave one thread per pooled player, which is the
+      // leak mobile saw as 4 AudioTrack threads in a degraded session.
+      final pool = await AudioPool.create(
+        source: AssetSource(asset),
+        audioCache: FlameAudio.audioCache,
+        minPlayers: 0,
+        maxPlayers: 2,
+        playerMode: PlayerMode.lowLatency,
+      );
+      _pools[asset] = pool;
+      return pool;
+    } catch (_) {
+      return null;
     }
   }
 
   @override
   Future<void> play(String asset, double volume) async {
-    final pool = _pools[asset];
+    final pool = await _poolFor(asset);
     if (pool == null) return;
     try {
-      await pool.start(volume: volume);
+      final stop = await pool.start(volume: volume);
+      // SoundPool mode has no completion event, so hand the voice back after
+      // a short guard window. Clip lengths are well under this.
+      Timer(_stopAfter, () {
+        stop();
+      });
     } catch (_) {
       // A missed effect must never break gameplay.
     }
@@ -93,6 +114,8 @@ class AudioService {
 
   SoundBackend? _backend;
   final Map<String, int> _lastPlay = {};
+  int _combatWindowStart = 0;
+  int _combatCount = 0;
 
   /// False when the platform has no usable audio output.
   bool available = false;
@@ -133,21 +156,41 @@ class AudioService {
 
   double get _gain => (muted ? 0.0 : master * sfx).clamp(0.0, 1.0);
 
+  static bool _isCombat(String asset) =>
+      asset.startsWith('shot_') ||
+      asset == Sfx.zombieHit ||
+      asset == Sfx.zombieDeath ||
+      asset == Sfx.zombieAttack ||
+      asset == Sfx.explosion;
+
   void play(String asset, {double gain = 1}) {
     final backend = _backend;
     if (backend == null || !available) return;
     final volume = (_gain * gain).clamp(0.0, 1.0);
     if (volume <= 0) return;
-    // Shots and zombie hits can arrive many times in one frame. One clip per
-    // 40 ms is enough to read as a burst and stops spawning a new player for
-    // every event, which was eating UI-thread time in a horde.
+    // Shots and zombie hits arrive many times per frame. A per-clip gap plus a
+    // global combat budget keeps the platform channel quiet in a horde; each
+    // play is otherwise a handful of method-channel calls on the UI thread.
+    final combat = _isCombat(asset);
     final now = DateTime.now().millisecondsSinceEpoch;
     final last = _lastPlay[asset];
-    if (last != null && now - last < 40) return;
+    if (last != null && now - last < (combat ? 55 : 40)) return;
+    if (combat) {
+      if (now - _combatWindowStart >= 1000) {
+        _combatWindowStart = now;
+        _combatCount = 0;
+      }
+      if (_combatCount >= 12) return;
+      _combatCount++;
+    }
     _lastPlay[asset] = now;
     backend.play(asset, volume);
   }
 
   @visibleForTesting
-  void resetThrottle() => _lastPlay.clear();
+  void resetThrottle() {
+    _lastPlay.clear();
+    _combatCount = 0;
+    _combatWindowStart = 0;
+  }
 }

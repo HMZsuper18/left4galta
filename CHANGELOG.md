@@ -49,12 +49,15 @@ versionCode). History starts at 0.2.0: earlier local iterations were not tracked
   glyph was added; the local player gets a cream ring under the feet for co-op.
 - Zombies flash white for 0.12 s on a hit, so shots connect visibly.
 - Auto-fire is now persisted with the other settings.
-- Audio: one small AudioPool per clip instead of a new AudioPlayer per hit. A horde fight used to
-  create and drop a player for every shot and hit, leaking native players and adding platform
-  channel work to the UI thread.
+- Audio: one small low-latency SoundPool per clip instead of a new MediaPlayer per hit. A horde
+  fight used to create and drop a player for every shot and hit, leaking AudioTrack threads and
+  adding platform-channel work to the UI thread. Combat voices are capped at 12 per second and
+  each clip at one play per 55 ms.
 - Simulation: shot effects are ticked and removed in place instead of rebuilding the effect list
   every step, and the horde loop reuses one scratch list instead of allocating a snapshot list
   60 times a second.
+- Renderer: Android now runs Skia instead of Impeller's GLES backend. On the PowerVR test tablet
+  the same scene measured 10.9-12.5 ms of frame work on Skia against 19.7-20.9 ms on Impeller.
 - Simulation speed: the host steps by real elapsed time, clamped to 50 ms, once per timer tick
   instead of replaying up to six fixed steps under jank.
 - Android: activity locked to landscape and marked non-resizable.

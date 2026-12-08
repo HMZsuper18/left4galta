@@ -52,6 +52,11 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2"/>
+        <!-- Impeller's GLES backend is slow on this PowerVR tablet. Skia keeps
+             the frame budget; measured with the in-app PERF_PROBE. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableImpeller"
+            android:value="false"/>
     </application>
     <queries>
         <intent>
