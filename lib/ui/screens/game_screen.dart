@@ -8,6 +8,7 @@ import '../../game/flame/arena_game.dart';
 import '../../game/match_session.dart';
 import '../../game/match_state.dart';
 import '../../models/match_config.dart';
+import '../../models/weapon_data.dart';
 import '../../services/app_lifecycle.dart';
 import '../../services/game_data.dart';
 import '../../dev_launch.dart';
@@ -353,264 +354,340 @@ class _Hud extends StatelessWidget {
     final state = session.state;
     final local = state.localPlayer;
     final weapon = local == null ? null : GameData.instance.weapons[local.gunId];
-    final role = session.localRole;
+    final players = state.players.values.toList()..sort((a, b) => a.id.compareTo(b.id));
     return SafeArea(
-      child: IgnorePointer(
-        ignoring: false,
-        child: Stack(
-          children: [
-            Positioned(
-              top: 10,
-              left: 10,
-              right: 10,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  // 616 dp is a phone in landscape: cards flex, the level card
-                  // keeps priority, and the team card folds away when there is
-                  // no room for a third column.
-                  final width = constraints.maxWidth;
-                  final tight = width < 520;
-                  final scaler = MediaQuery.textScalerOf(context);
-                  final scale = (scaler.scale(10) / 10).clamp(1.0, 1.2);
-                  return MediaQuery(
-                    data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (!tight) ...[
-                          Flexible(
-                            flex: 3,
-                            child: _hudCard(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.groups_rounded, color: AppColors.mint, size: 16),
-                                      const SizedBox(width: 4),
-                                      Flexible(
-                                        child: Text(
-                                          role == 'mover' ? 'الفريق • تحريك' : role == 'gunner' ? 'الفريق • تصويب' : 'الفريق',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w900, fontSize: 13, color: AppColors.orange),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    state.teamText,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w600, fontSize: 12, color: AppColors.cream),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                        Flexible(
-                          flex: 5,
-                          child: _hudCard(
-                            child: Column(
-                              children: [
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      state.isPvp
-                                          ? '\u2066${state.scoreText}\u2069'
-                                          : state.isStoryLevel
-                                              ? 'المرحلة ${state.levelIndex}'
-                                              : 'قصة تعاونية • الموجة ${state.wave}',
-                                      textAlign: TextAlign.center,
-                                      maxLines: 1,
-                                      softWrap: false,
-                                      style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w900, fontSize: 18, color: AppColors.yellow),
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  state.isPvp
-                                      ? 'فريق أ ضد فريق ب'
-                                      : state.isStoryLevel
-                                          ? state.objectiveHudText
-                                          : '${state.zombies.length} زومبي',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(fontFamily: 'Cairo', fontSize: 11, color: AppColors.mutedOnCard),
-                                ),
-                                if (state.isStoryLevel && state.objectiveTarget > 0 && state.objectiveType != 'boss' && state.objectiveType != 'escape')
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 3),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(3),
-                                      child: LinearProgressIndicator(
-                                        value: (state.objectiveProgress / state.objectiveTarget).clamp(0.0, 1.0).toDouble(),
-                                        minHeight: 4,
-                                        backgroundColor: AppColors.tealDark,
-                                        valueColor: const AlwaysStoppedAnimation(AppColors.mint),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          flex: 4,
-                          child: _hudCard(
-                            child: Row(
-                              children: [
-                                _weaponIcon(local),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        weapon?.nameAr ?? (local?.molotov == true ? 'مولوتوف' : 'سكين'),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.cream),
-                                      ),
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: ClipRRect(
-                                              borderRadius: BorderRadius.circular(8),
-                                              child: LinearProgressIndicator(
-                                                value: ((local?.hp ?? 0) / (local?.maxHp ?? 100)).clamp(0, 1),
-                                                minHeight: 8,
-                                                backgroundColor: AppColors.tealDark,
-                                                valueColor: AlwaysStoppedAnimation((local?.hp ?? 0) <= 25 ? AppColors.red : AppColors.green),
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text('${(local?.hp ?? 0).round()}', style: const TextStyle(fontFamily: 'Cairo', fontSize: 11, color: AppColors.mutedOnCard)),
-                                        ],
-                                      ),
-                                      Row(
-                                        children: [
-                                          Text(
-                                            weapon != null ? 'رصاص' : 'عدد',
-                                            style: const TextStyle(fontFamily: 'Cairo', fontSize: 10, color: AppColors.mutedOnCard),
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Flexible(
-                                            child: FittedBox(
-                                              fit: BoxFit.scaleDown,
-                                              alignment: AlignmentDirectional.centerStart,
-                                              child: Text(
-                                                weapon != null ? '\u2066${local?.ammo ?? 0} / ${local?.spare ?? 0}\u2069' : (local?.molotov == true ? '١' : '∞'),
-                                                maxLines: 1,
-                                                style: TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w900, fontSize: 13, color: (local?.ammo ?? 0) == 0 ? AppColors.dangerText : AppColors.yellow),
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        _roundButton(
-                          icon: Icons.pause_rounded,
-                          onTap: onPause,
-                          size: 44,
-                          color: AppColors.teal,
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-            if ((local?.downed ?? false) || (local?.dead ?? false) || (local?.huggedBy ?? -1) >= 0 || (local?.reviveProgress ?? 0) > 0)
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+        child: LayoutBuilder(builder: (context, constraints) {
+          final showObjective = constraints.maxWidth >= 520;
+          return Stack(
+            children: [
               Positioned(
-                top: 104,
                 left: 0,
-                right: 0,
-                child: Text(
-                  local!.dead
-                      ? 'مت • العودة بعد ${local.deadT.ceil()}'
-                      : local.downed
-                          ? 'ساقط • ${local.downedT.ceil()}'
-                          : local.huggedBy >= 0
-                              ? 'ممسوك! اقتل الحاضن'
-                              : 'بنسعف... ${((local.reviveProgress / 3) * 100).round()}%',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w900, fontSize: 20, color: AppColors.yellow),
+                top: 0,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _glass(_healthRow(local)),
+                    const SizedBox(height: 6),
+                    _glass(_ammoRow(weapon, local)),
+                  ],
                 ),
               ),
-          ],
-        ),
+              if (showObjective)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: Center(child: _glass(_objectiveRow(state))),
+                ),
+              Positioned(
+                right: 0,
+                top: 0,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (players.length > 1) ...[
+                      _teamPips(state, players),
+                      const SizedBox(width: 8),
+                    ],
+                    _ActionButton(
+                      radius: 21,
+                      onDown: onPause,
+                      onUp: () {},
+                      child: const _PauseGlyph(),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        }),
       ),
     );
   }
 
-  Widget _hudCard({required Widget child, double? width}) {
+  Widget _glass(Widget child) {
     return Container(
-      width: width,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xCC061E26),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border, width: 2),
-        boxShadow: const [BoxShadow(color: AppColors.shadow, offset: Offset(0, 4), blurRadius: 8)],
+        color: const Color(0x73061E26),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0x22FFFFFF), width: 1),
       ),
       child: child,
     );
   }
 
-  Widget _roundButton({required IconData icon, required VoidCallback onTap, required double size, required Color color}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: color.withValues(alpha: .9),
-          border: Border.all(color: AppColors.border, width: 3),
-          boxShadow: const [BoxShadow(color: AppColors.shadow, offset: Offset(0, 4), blurRadius: 8)],
+  Widget _healthRow(PlayerState? local) {
+    final hp = (local?.hp ?? 0).clamp(0, local?.maxHp ?? 100).toDouble();
+    final maxHp = (local?.maxHp ?? 100).toDouble();
+    final frac = maxHp <= 0 ? 0.0 : (hp / maxHp).clamp(0.0, 1.0);
+    final low = frac < .3;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const _CrossGlyph(),
+        const SizedBox(width: 7),
+        SizedBox(
+          width: 96,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: Stack(
+              children: [
+                Container(height: 8, color: const Color(0x66340000)),
+                FractionallySizedBox(
+                  widthFactor: frac,
+                  child: Container(
+                    height: 8,
+                    color: low ? AppColors.dangerFill : AppColors.red,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-        child: Icon(icon, color: AppColors.cream, size: size * .55),
-      ),
+        const SizedBox(width: 7),
+        Text(
+          '${hp.round()}',
+          style: TextStyle(
+            fontFamily: 'Cairo',
+            fontWeight: FontWeight.w900,
+            fontSize: 13,
+            color: low ? AppColors.dangerText : AppColors.cream,
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _weaponIcon(PlayerState? local) {
-    if (local == null) return const SizedBox(width: 42, height: 42);
-    if (local.gunId.isEmpty) {
-      return Image.asset(
-        'assets/sprites/weapons/weapon_silencer.png',
-        width: 42,
-        height: 42,
-        color: AppColors.mutedOnCard,
-        colorBlendMode: BlendMode.modulate,
-      );
-    }
-    final weapon = GameData.instance.weapons[local.gunId];
-    if (weapon == null) return const SizedBox(width: 42, height: 42);
-    return Image.asset(
-      'assets/sprites/weapons/${weapon.texture}',
-      width: 42,
-      height: 42,
-      color: weapon.tint,
-      colorBlendMode: BlendMode.modulate,
+  Widget _ammoRow(WeaponData? weapon, PlayerState? local) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const _GunGlyph(),
+        const SizedBox(width: 7),
+        Text(
+          '${local?.ammo ?? 0}',
+          style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w900, fontSize: 14, color: AppColors.cream),
+        ),
+        Text(
+          ' / ${local?.spare ?? 0}',
+          style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700, fontSize: 11, color: AppColors.mutedOnCard),
+        ),
+      ],
     );
   }
+
+  Widget _objectiveRow(MatchState state) {
+    final label = switch (state.objectiveType) {
+      'kill' => 'قتل',
+      'collect' => 'جمع',
+      'survive' => 'موجات',
+      'reach' => 'المخرج',
+      'defend' => 'المولد',
+      'escape' => 'هروب',
+      _ => state.isStoryLevel ? 'المرحلة ${state.levelIndex}' : 'مباراة',
+    };
+    final progress = state.objectiveTarget > 0 ? '${state.objectiveProgress} / ${state.objectiveTarget}' : '';
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Transform.rotate(
+          angle: 0.785,
+          child: Container(width: 8, height: 8, color: AppColors.orange),
+        ),
+        const SizedBox(width: 8),
+        Text(label, style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.cream)),
+        if (progress.isNotEmpty) ...[
+          const SizedBox(width: 8),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(progress, style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w700, fontSize: 12, color: AppColors.mutedOnCard)),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _teamPips(MatchState state, List<PlayerState> players) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final player in players) ...[
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 5,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: const Color(0x55340000),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: FractionallySizedBox(
+                    heightFactor: (player.hp / player.maxHp).clamp(0.0, 1.0),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: player.dead || player.downed ? AppColors.muted : AppColors.green,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Container(
+                width: 5,
+                height: 2,
+                color: player.id == state.localId ? AppColors.cream : const Color(0x33FFFFFF),
+              ),
+            ],
+          ),
+          const SizedBox(width: 4),
+        ],
+      ],
+    );
+  }
+}
+
+class _CrossGlyph extends StatelessWidget {
+  const _CrossGlyph();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 14,
+      height: 14,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 3,
+            height: 12,
+            decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(2)),
+          ),
+          Container(
+            width: 12,
+            height: 3,
+            decoration: BoxDecoration(color: AppColors.cream, borderRadius: BorderRadius.circular(2)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GunGlyph extends StatelessWidget {
+  const _GunGlyph();
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(size: const Size(28, 18), painter: _GunPainter());
+  }
+}
+
+class _GunPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = AppColors.cream;
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(2, h * .28, w - 6, h * .3), const Radius.circular(1.5)),
+      paint,
+    );
+    canvas.drawRect(Rect.fromLTWH(0, h * .34, 4, h * .22), paint);
+    final grip = Path()
+      ..moveTo(w * .5, h * .52)
+      ..lineTo(w * .66, h * .52)
+      ..lineTo(w * .58, h * .95)
+      ..lineTo(w * .43, h * .9)
+      ..close();
+    canvas.drawPath(grip, paint);
+    canvas.drawRect(Rect.fromLTWH(w * .34, h * .52, w * .12, h * .3), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _PauseGlyph extends StatelessWidget {
+  const _PauseGlyph();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 4, height: 15, color: AppColors.cream),
+        const SizedBox(width: 4),
+        Container(width: 4, height: 15, color: AppColors.cream),
+      ],
+    );
+  }
+}
+
+class _ReloadGlyph extends StatelessWidget {
+  const _ReloadGlyph();
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(size: const Size(24, 24), painter: _ReloadPainter());
+  }
+}
+
+class _ReloadPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.cream
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round;
+    final rect = Rect.fromCircle(center: size.center(Offset.zero), radius: 8);
+    canvas.drawArc(rect, -1.9, 4.5, false, paint);
+    final head = Path()
+      ..moveTo(size.width - 2.5, 4)
+      ..lineTo(size.width - 8.5, 4)
+      ..lineTo(size.width - 5.5, 9.5);
+    canvas.drawPath(head, Paint()..color = AppColors.cream);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _TakeGlyph extends StatelessWidget {
+  const _TakeGlyph();
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(size: const Size(24, 24), painter: _TakePainter());
+  }
+}
+
+class _TakePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.cream
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round;
+    final c = size.center(Offset.zero);
+    // palm
+    canvas.drawArc(Rect.fromCenter(center: c.translate(0, 2), width: 15, height: 12), 0, 3.14, false, paint);
+    // fingers
+    for (final dx in [-4.0, 0.0, 4.0]) {
+      canvas.drawLine(c.translate(dx, -2), c.translate(dx, -8), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _Controls extends StatefulWidget {
@@ -636,22 +713,16 @@ class _ControlsState extends State<_Controls> {
   static const double _travel = 34;
 
   final Map<int, _StickTouch> _touches = {};
-  Timer? _hintTimer;
-  bool _hint = true;
   bool _firing = false;
   Timer? _fireTimer;
 
   @override
   void initState() {
     super.initState();
-    _hintTimer = Timer(const Duration(seconds: 5), () {
-      if (mounted) setState(() => _hint = false);
-    });
   }
 
   @override
   void dispose() {
-    _hintTimer?.cancel();
     _fireTimer?.cancel();
     widget.session.setShootHeld(false);
     widget.session.setMove(Offset.zero);
@@ -738,7 +809,7 @@ class _ControlsState extends State<_Controls> {
         ? touch.current / touch.current.distance
         : touch.current / _inputRadius;
     final alpha = (settings.joystickOpacity * .55).clamp(.12, .6);
-    final color = touch.left ? AppColors.mint : AppColors.yellow;
+    const color = AppColors.cream;
     final knob = _visual * .38;
     return Positioned(
       left: touch.origin.dx - _visual / 2,
@@ -753,7 +824,7 @@ class _ControlsState extends State<_Controls> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: AppColors.tealDark.withValues(alpha: alpha * .55),
-                  border: Border.all(color: color.withValues(alpha: alpha), width: 2),
+                  border: Border.all(color: color.withValues(alpha: alpha * .7), width: 1.2),
                 ),
               ),
               Positioned(
@@ -764,7 +835,7 @@ class _ControlsState extends State<_Controls> {
                   height: knob,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: color.withValues(alpha: (alpha + .25).clamp(.3, .85)),
+                    color: color.withValues(alpha: (alpha + .2).clamp(.25, .7)),
                     border: Border.all(color: AppColors.cream.withValues(alpha: .5), width: 2),
                   ),
                 ),
@@ -801,49 +872,24 @@ class _ControlsState extends State<_Controls> {
           for (final touch in _touches.values) _stick(touch, settings),
           if (hasMove)
             Positioned(
-              left: 18,
-              bottom: 150,
+              left: 20,
+              bottom: 132,
               child: _ActionButton(
-                radius: 30,
-                color: const Color(0xFFA56BE0),
-                icon: Icons.touch_app_rounded,
-                label: 'تفاعل',
+                radius: 27,
                 onDown: () => widget.session.setInteractHeld(true),
                 onUp: () => widget.session.setInteractHeld(false),
+                child: const _TakeGlyph(),
               ),
             ),
           if (hasAim)
             Positioned(
-              right: 18,
+              right: 20,
               bottom: 20,
               child: _ActionButton(
-                radius: 26,
-                color: AppColors.blue,
-                icon: Icons.replay_rounded,
-                label: 'تعبئة',
+                radius: 24,
                 onDown: widget.session.pressReload,
                 onUp: () {},
-              ),
-            ),
-          if (_hint)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 12,
-              child: IgnorePointer(
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: const Color(0xAA061E26),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: const Text(
-                      'اسحب في أي مكان للتحرك • النصف الأيمن يصوّب ويطلق',
-                      style: TextStyle(fontFamily: 'Cairo', fontSize: 12, color: AppColors.cream),
-                    ),
-                  ),
-                ),
+                child: const _ReloadGlyph(),
               ),
             ),
         ],
@@ -855,19 +901,15 @@ class _ControlsState extends State<_Controls> {
 class _ActionButton extends StatelessWidget {
   const _ActionButton({
     required this.radius,
-    required this.color,
-    required this.icon,
-    required this.label,
     required this.onDown,
     required this.onUp,
+    required this.child,
   });
 
   final double radius;
-  final Color color;
-  final IconData icon;
-  final String label;
   final VoidCallback onDown;
   final VoidCallback onUp;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
@@ -875,26 +917,15 @@ class _ActionButton extends StatelessWidget {
       onTapDown: (_) => onDown(),
       onTapUp: (_) => onUp(),
       onTapCancel: onUp,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: radius * 2,
-            height: radius * 2,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: color.withValues(alpha: .88),
-              border: Border.all(color: AppColors.border, width: 4),
-              boxShadow: const [BoxShadow(color: AppColors.shadow, offset: Offset(0, 4), blurRadius: 8)],
-            ),
-            child: Icon(icon, color: AppColors.cream, size: radius * .72),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: const TextStyle(fontFamily: 'Cairo', fontWeight: FontWeight.w800, fontSize: 11, color: AppColors.cream),
-          ),
-        ],
+      child: Container(
+        width: radius * 2,
+        height: radius * 2,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: const Color(0x30000000),
+          border: Border.all(color: const Color(0x55FFF8E8), width: 1.4),
+        ),
+        child: Center(child: child),
       ),
     );
   }

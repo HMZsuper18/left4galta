@@ -479,7 +479,12 @@ class GameSimulation {
         continue;
       }
       final input = _mergedInput(p);
-      if (input.aim.distance > .12) p.aim = input.aim / input.aim.distance;
+      if (input.aim.distance > .12) {
+        p.aim = input.aim / input.aim.distance;
+      } else if (input.move.distance > .12) {
+        // With the aim stick released the pawn faces where it walks.
+        p.aim = input.move / input.move.distance;
+      }
       final weapon = GameData.instance.weapons[p.gunId];
       if (weapon != null) {
         if (weapon.automatic ? input.shoot : input.shootPressed) {
