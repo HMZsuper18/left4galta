@@ -371,35 +371,43 @@ class _GameScreenState extends State<GameScreen> {
             return Stack(
               fit: StackFit.expand,
               children: [
-                GameWidget(game: _game),
-                ValueListenableBuilder<bool>(
-                  valueListenable: _controlsVisible,
-                  builder: (context, visible, _) => visible
-                      ? _Controls(session: _session)
-                      : const SizedBox.shrink(),
+                // Keep the game, the stick layer and the HUD in separate
+                // layers: the game repaints every frame, the overlay does not,
+                // so without this the whole HUD is rasterised 60 times a
+                // second on the tablet's weak GPU.
+                RepaintBoundary(child: GameWidget(game: _game)),
+                RepaintBoundary(
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: _controlsVisible,
+                    builder: (context, visible, _) => visible
+                        ? _Controls(session: _session)
+                        : const SizedBox.shrink(),
+                  ),
                 ),
-                ValueListenableBuilder<int>(
-                  valueListenable: _hudTick,
-                  builder: (context, _, _) {
-                    final live = _session.state;
-                    return Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if ((live.localPlayer?.gasT ?? 0) > 0)
-                          IgnorePointer(
-                            child: Container(color: const Color(0x334C7A12)),
-                          ),
-                        _Hud(session: _session, onPause: _openPause),
-                        if (live.hasBoss)
-                          Positioned(
-                            bottom: 58,
-                            left: 0,
-                            right: 0,
-                            child: Center(child: _BossBar(state: live)),
-                          ),
-                      ],
-                    );
-                  },
+                RepaintBoundary(
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: _hudTick,
+                    builder: (context, _, _) {
+                      final live = _session.state;
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if ((live.localPlayer?.gasT ?? 0) > 0)
+                            IgnorePointer(
+                              child: Container(color: const Color(0x334C7A12)),
+                            ),
+                          _Hud(session: _session, onPause: _openPause),
+                          if (live.hasBoss)
+                            Positioned(
+                              bottom: 58,
+                              left: 0,
+                              right: 0,
+                              child: Center(child: _BossBar(state: live)),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
                 if (_session.error != null)
                   _ErrorOverlay(message: _session.error!)

@@ -17,21 +17,31 @@ Future<void> main(List<String> args) async {
   // measure FPS; Flutter's own frame timings can.
   if (const bool.fromEnvironment('PERF_PROBE')) {
     final samples = <int>[];
+    final build = <int>[];
+    final raster = <int>[];
     WidgetsBinding.instance.addTimingsCallback((timings) {
       for (final t in timings) {
         samples.add(t.totalSpan.inMicroseconds);
+        build.add(t.buildDuration.inMicroseconds);
+        raster.add(t.rasterDuration.inMicroseconds);
       }
       if (samples.length >= 60) {
+        double meanOf(List<int> v) =>
+            v.reduce((a, b) => a + b) / v.length / 1000;
+        final mean = meanOf(samples);
         samples.sort();
-        final mean = samples.reduce((a, b) => a + b) / samples.length;
-        final p95 = samples[(samples.length * .95).floor()];
+        final p95 = samples[(samples.length * .95).floor()] / 1000;
         debugPrint(
           'FPSPROBE n=${samples.length} '
-          'mean=${(mean / 1000).toStringAsFixed(1)}ms '
-          'p95=${(p95 / 1000).toStringAsFixed(1)}ms '
-          'fps=${(1e6 / mean).toStringAsFixed(1)}',
+          'mean=${mean.toStringAsFixed(1)}ms '
+          'build=${meanOf(build).toStringAsFixed(1)}ms '
+          'raster=${meanOf(raster).toStringAsFixed(1)}ms '
+          'p95=${p95.toStringAsFixed(1)}ms '
+          'fps=${(1000 / mean).toStringAsFixed(1)}',
         );
         samples.clear();
+        build.clear();
+        raster.clear();
       }
     });
   }
@@ -56,7 +66,10 @@ Future<void> main(List<String> args) async {
   DevRuntime.autoWin = dev.autoWin;
   DevRuntime.autoNext = dev.autoNext;
   DevRuntime.invincible = dev.invincible;
-  GameSimulation.debugInvincible = dev.invincible;
+  // Perf builds can survive a long window without the level ending early
+  // (`--dart-define=PERF_GOD=true`). Never on in a normal build.
+  GameSimulation.debugInvincible = dev.invincible ||
+      const bool.fromEnvironment('PERF_GOD');
   runApp(Left4GaltaApp(
     settings: settings,
     lan: lan,

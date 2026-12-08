@@ -61,7 +61,7 @@ class ArenaGame extends FlameGame {
       );
     }
     final map = await _bakeMap();
-    world.add(_MapView(map));
+    world.add(_MapView(map, this));
     _overlay = _OverlayView(session);
     world.add(_overlay);
     _syncEntities(force: true);
@@ -276,12 +276,31 @@ class ArenaGame extends FlameGame {
 }
 
 class _MapView extends Component {
-  _MapView(this.image);
+  _MapView(this.image, this.game);
   final ui.Image image;
+  final ArenaGame game;
 
   @override
   void render(ui.Canvas canvas) {
+    // Blit only the part of the baked map the camera can see. Drawing the
+    // full 1920x1152 image every frame sampled ~2x the screen and was the
+    // largest raster cost on the tablet.
+    final full = Rect.fromLTWH(
+      0,
+      0,
+      image.width.toDouble(),
+      image.height.toDouble(),
+    );
+    final visible = game.camera.visibleWorldRect;
+    final src = visible.intersect(full);
+    if (src.isEmpty) return;
+    // Clip and blit at the origin: a plain drawImage with a clip is the fast
+    // path on this PowerVR GPU, while a src-subrect drawImageRect went
+    // through a slow shader path.
+    canvas.save();
+    canvas.clipRect(src);
     canvas.drawImage(image, Offset.zero, ui.Paint());
+    canvas.restore();
   }
 }
 
@@ -411,7 +430,9 @@ class _PlayerView extends PositionComponent {
           ..strokeWidth = 2.4,
       );
     }
-    final paint = ui.Paint()..filterQuality = ui.FilterQuality.medium;
+    // Bilinear only: medium (mipmapped) quality on a rotated, downscaled
+    // sprite is a slow Skia path and showed up as raster time.
+    final paint = ui.Paint()..filterQuality = ui.FilterQuality.low;
     if (player.downed || player.dead) {
       paint.colorFilter = const ColorFilter.mode(
         Color(0xFF6B6B6B),
@@ -505,7 +526,9 @@ class _ZombieView extends PositionComponent {
       ),
       ui.Paint()..color = const Color(0x44000000),
     );
-    final paint = ui.Paint()..filterQuality = ui.FilterQuality.medium;
+    // Nearest sampling: the art is pre-scaled once and drawn near 1:1, so
+    // bilinear rotation buys little and costs per-sprite GPU time.
+    final paint = ui.Paint()..filterQuality = ui.FilterQuality.none;
     // A visible body thickness in dp, so the runner does not draw at 22 dp
     // just because its canvas is mostly empty.
     final thickness = (radius * 1.9).clamp(30.0, 88.0);
@@ -522,7 +545,7 @@ class _ZombieView extends PositionComponent {
           Color(0x8CFFFFFF),
           ui.BlendMode.srcIn,
         )
-        ..filterQuality = ui.FilterQuality.medium;
+        ..filterQuality = ui.FilterQuality.low;
       canvas.drawImageRect(sprite.image, sprite.src, dst, flash);
     }
     canvas.restore();
@@ -619,7 +642,7 @@ class _PickupView extends PositionComponent {
       canvas.drawLine(const Offset(0, -8), const Offset(0, 8), cross);
       return;
     }
-    final paint = ui.Paint()..filterQuality = ui.FilterQuality.medium;
+    final paint = ui.Paint()..filterQuality = ui.FilterQuality.low;
     if (molotov) {
       paint.colorFilter = const ColorFilter.mode(
         Color(0xFFFF8A3D),
