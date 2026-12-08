@@ -55,8 +55,8 @@ class ProgressStore extends ChangeNotifier {
       final done = completed(mode);
       if (done.isEmpty) continue;
       final next = done.reduce((a, b) => a > b ? a : b) + 1;
-      if (next > StoryLevels.maxLevel) continue;
-      if (unlocked(mode) < next) await _prefs.setInt(_unlockedKey(mode), next);
+      final target = next > StoryLevels.maxLevel ? StoryLevels.maxLevel : next;
+      if (unlocked(mode) < target) await _prefs.setInt(_unlockedKey(mode), target);
     }
   }
 

@@ -65,6 +65,9 @@ class MatchSession extends ChangeNotifier {
   Timer? _loop;
   Timer? _snapshotTimer;
   Timer? _watchdog;
+  int _lastSnapshotTick = -1;
+  int _lastSnapshotGroup = -1;
+  final Map<int, DateTime> _inputSeen = {};
   int _seq = 0;
   String? error;
   bool _running = false;
@@ -305,6 +308,13 @@ class MatchSession extends ChangeNotifier {
 
   void _hostTick() {
     if (_simulation == null || paused) return;
+    final now = DateTime.now();
+    for (final peer in _inputSeen.keys.toList()) {
+      if (now.difference(_inputSeen[peer]!) <= const Duration(milliseconds: 400)) continue;
+      // A locked phone or a Wi-Fi drop must not leave move/shoot held forever.
+      _simulation!.setInput(peer, const InputState());
+      _inputSeen.remove(peer);
+    }
     _simulation!.setInput(localPeerId, _consumeInput());
     _simulation!.update(.016);
   }
@@ -370,6 +380,7 @@ class MatchSession extends ChangeNotifier {
     final last = _lastSeq[peerId];
     if (last != null && seq <= last) return;
     _lastSeq[peerId] = seq;
+    _inputSeen[peerId] = DateTime.now();
     _peerAddresses[peerId] = datagram.address;
     _peerPorts[peerId] = datagram.port;
     _simulation?.setInput(peerId, InputState.fromJson(map));
@@ -387,8 +398,16 @@ class MatchSession extends ChangeNotifier {
     if (snapshot == null) return;
     _lastSnapshotAt = DateTime.now();
     if (snapshot['tick'] is! num) return;
+    final group = (snapshot['_g'] as num?)?.toInt() ?? -1;
+    if (group >= 0 && group <= _lastSnapshotGroup) return;
+    final tick = (snapshot['tick'] as num).toInt();
+    if (tick < _lastSnapshotTick) return;
+    final hostPaused = (snapshot['pz'] as num?)?.toInt() == 1;
+    if (tick == _lastSnapshotTick && hostPaused == state.hostPaused) return;
     try {
       state.applySnapshot(snapshot);
+      _lastSnapshotTick = tick;
+      if (group >= 0) _lastSnapshotGroup = group;
       notifyListeners();
     } catch (_) {
       // A malformed or cut-off snapshot is dropped, not fatal.

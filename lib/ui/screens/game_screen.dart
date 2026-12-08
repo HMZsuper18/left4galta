@@ -323,7 +323,13 @@ class _GameScreenState extends State<GameScreen> {
                   isHost: widget.isHost,
                   onLobby: _returnToLobby,
                   onMenu: _leaveToMenu,
-                  onRetry: _restartSession,
+                  onRetry: () {
+                    if (_controller != null) {
+                      _controller!.restartMatch();
+                    } else {
+                      _restartSession();
+                    }
+                  },
                   onNext: _nextLevel,
                 ),
               ],

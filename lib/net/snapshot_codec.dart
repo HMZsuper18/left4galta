@@ -41,18 +41,16 @@ class SnapshotCodec {
 /// Reassembles chunked snapshots on the guest, dropping stale groups.
 class SnapshotAssembler {
   final Map<int, List<String?>> _parts = {};
-  int _lastGroup = -1;
 
-  /// Returns the decoded snapshot once the last chunk of a group arrives.
+  /// Returns the decoded snapshot once the last chunk of a group arrives. The
+  /// group id is attached as `_g`; the session decides whether it is newer, so
+  /// a packet that fails to apply can be retried with the same group.
   Map<String, dynamic>? add(Map<String, dynamic> frame) {
     final group = (frame['g'] as num?)?.toInt();
     final index = (frame['i'] as num?)?.toInt();
     final total = (frame['n'] as num?)?.toInt();
     if (group == null || index == null || total == null) return null;
     if (total <= 0 || total > 512 || index < 0 || index >= total) return null;
-    // UDP can deliver an older snapshot after a newer one. Applying it would
-    // rewind positions, health and zombies, so anything not newer is dropped.
-    if (group <= _lastGroup) return null;
 
     _parts.removeWhere((key, _) => key < group);
     final parts = _parts.putIfAbsent(group, () => List<String?>.filled(total, null));
@@ -63,15 +61,13 @@ class SnapshotAssembler {
     try {
       final decoded = jsonDecode(parts.join());
       if (decoded is Map) {
-        _lastGroup = group;
-        return decoded.cast<String, dynamic>();
+        final map = decoded.cast<String, dynamic>();
+        map['_g'] = group;
+        return map;
       }
     } catch (_) {}
     return null;
   }
 
-  void clear() {
-    _parts.clear();
-    _lastGroup = -1;
-  }
+  void clear() => _parts.clear();
 }

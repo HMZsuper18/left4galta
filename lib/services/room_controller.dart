@@ -533,8 +533,19 @@ class RoomController extends ChangeNotifier {
     onRestart?.call();
   }
 
+  DateTime? _lastLevelStartAt;
+  int? _lastLevelStartLevel;
+
   void startLevel(MatchConfig config) {
     if (room == null || !isHost) return;
+    final now = DateTime.now();
+    if (_lastLevelStartLevel == config.level &&
+        _lastLevelStartAt != null &&
+        now.difference(_lastLevelStartAt!) < const Duration(milliseconds: 600)) {
+      return;
+    }
+    _lastLevelStartLevel = config.level;
+    _lastLevelStartAt = now;
     room = room!.copyWith(level: config.level, started: true, message: '');
     _server?.broadcast({
       't': 'start',
@@ -617,6 +628,17 @@ class RoomController extends ChangeNotifier {
           team: team,
           name: members.map((m) => m.name).join(' + '),
           members: members.map((m) => {'peer': m.id, 'role': m.role}).toList(),
+        ));
+      }
+      // An odd phone out keeps a full-control pawn instead of being dropped.
+      for (final player in players.where((p) => p.pair < 0)) {
+        plan.add(MatchAssignment(
+          id: plan.length,
+          team: mode == GameMode.pvp2v2 ? player.seat ~/ 2 : 0,
+          name: player.name,
+          members: [
+            {'peer': player.id, 'role': 'full'},
+          ],
         ));
       }
       return plan;

@@ -47,6 +47,7 @@ class GameSimulation {
   }
 
   static const playerSpeed = 235.0;
+  static const int maxHorde = 40;
   static const reviveTime = 3.0;
   static const downTime = 10.0;
   static const deadTime = 10.0;
@@ -163,7 +164,7 @@ class GameSimulation {
         objective == StoryObjective.defend;
   }
 
-  void _spawnStoryWave() {
+  void _spawnStoryWave({int maxCount = 24}) {
     final level = _level!;
     final tier = level.tier.clamp(1, 6);
     final pool = GameData.instance.zombies.values
@@ -172,7 +173,8 @@ class GameSimulation {
     if (pool.isEmpty) return;
     final base = 5 + _wavesCleared + level.spawnBoost;
     final count = (base * squadScale).round().clamp(3, 26);
-    for (var i = 0; i < count; i++) {
+    final allowed = min(count, maxCount);
+    for (var i = 0; i < allowed; i++) {
       final data = pool[_rng.nextInt(pool.length)];
       spawnZombie(data.id, _edgePosition(), tier, level.index);
     }
@@ -183,7 +185,12 @@ class GameSimulation {
   /// Story waves are tuned around a full 2-player co-op squad. Only a solo
   /// phone gets a trimmed budget (0.6); 2, 3 and 4 phones keep the authored
   /// count (1.0) so the existing co-op balance is not disturbed.
-  double get squadScale => state.players.length <= 1 ? .6 : 1.0;
+  double get squadScale {
+    final phones = config.players.isNotEmpty
+        ? config.players.length
+        : state.players.values.fold<int>(0, (n, pawn) => n + pawn.members.length);
+    return phones <= 1 ? .6 : 1.0;
+  }
 
   void _updateStorySpawner(double dt) {
     final level = _level!;
@@ -206,7 +213,7 @@ class GameSimulation {
     if (_continuousObjective(level.objective)) {
       state.spawnT -= dt;
       if (state.spawnT <= 0 && state.zombies.length < 24) {
-        _spawnStoryWave();
+        _spawnStoryWave(maxCount: 24 - state.zombies.length);
         state.spawnT = level.objective == StoryObjective.kill ? 7 : 10;
       }
       return;
@@ -543,9 +550,12 @@ class GameSimulation {
   void _fireWeapon(PlayerState p, WeaponData weapon) {
     final baseAngle = atan2(p.aim.dy, p.aim.dx);
     if (weapon.projectileSpeed > 0 || weapon.explosionRadius > 0) {
-      final endpoint = _rayEndpoint(p.pos + p.aim * 28, p.aim, weapon.rangePx);
-      _explode(endpoint, weapon.explosionRadius <= 0 ? 80 : weapon.explosionRadius, weapon.damage, p.team, p.firstPeer, weapon.id);
-      _addEffect(p.pos + p.aim * 28, endpoint, const Color(0xFFFFB347), .22);
+      final from = p.pos + p.aim * 28;
+      final endpoint = _rayEndpoint(from, p.aim, weapon.rangePx);
+      final hit = _firstHit(from, endpoint, p, weapon.rangePx);
+      final at = hit?.point ?? endpoint;
+      _explode(at, weapon.explosionRadius <= 0 ? 80 : weapon.explosionRadius, weapon.damage, p.team, p.firstPeer, weapon.id);
+      _addEffect(from, at, const Color(0xFFFFB347), .22);
       return;
     }
     for (var pellet = 0; pellet < weapon.pellets; pellet++) {
@@ -614,37 +624,44 @@ class GameSimulation {
       }
       return;
     }
+    if (nearest == null) {
+      if (p.molotov) {
+        p.molotov = false;
+        final target = p.pos + p.aim * 280;
+        state.hazards[_nextHazardId] = HazardState(id: _nextHazardId, pos: target, radius: 100, ttl: 5);
+        _nextHazardId++;
+        AudioService.instance.play(Sfx.throwA, gain: .8);
+        AudioService.instance.play(Sfx.molotov, gain: .8);
+        _addEffect(p.pos, target, const Color(0xFFFF7A3D), .2);
+        return;
+      }
+      if (p.gunId.isNotEmpty) {
+        _spawnDroppedPickup(p.gunId, p.pos + p.aim * 28, p.ammo, p.spare);
+        p.gunId = '';
+        p.ammo = 0;
+        p.spare = 0;
+        p.reloadT = 0;
+      }
+      return;
+    }
+    if (nearest.kind == 'molotov') {
+      AudioService.instance.play(Sfx.pickup, gain: .8);
+      p.molotov = true;
+      nearest.visible = false;
+      nearest.respawnT = pickupRespawn;
+      return;
+    }
+    final weapon = GameData.instance.weapons[nearest.weaponId];
+    if (weapon == null) return;
+    AudioService.instance.play(Sfx.pickup, gain: .8);
     if (p.gunId.isNotEmpty) {
       _spawnDroppedPickup(p.gunId, p.pos + p.aim * 28, p.ammo, p.spare);
-      p.gunId = '';
-      p.ammo = 0;
-      p.spare = 0;
-      p.reloadT = 0;
-      return;
     }
-    if (p.molotov) {
-      p.molotov = false;
-      final target = p.pos + p.aim * 280;
-      state.hazards[_nextHazardId] = HazardState(id: _nextHazardId, pos: target, radius: 100, ttl: 5);
-      _nextHazardId++;
-      AudioService.instance.play(Sfx.throwA, gain: .8);
-      AudioService.instance.play(Sfx.molotov, gain: .8);
-      _addEffect(p.pos, target, const Color(0xFFFF7A3D), .2);
-      return;
-    }
-    if (nearest == null) return;
-    AudioService.instance.play(Sfx.pickup, gain: .8);
-    if (nearest.kind == 'molotov') {
-      p.molotov = true;
-    } else {
-      final weapon = GameData.instance.weapons[nearest.weaponId];
-      if (weapon == null) return;
-      p.gunId = weapon.id;
-      p.ammo = nearest.ammo < 0 ? weapon.magSize : nearest.ammo;
-      p.spare = nearest.spare < 0 ? weapon.magazines - 1 : nearest.spare;
-      p.molotov = false;
-      p.reloadT = 0;
-    }
+    p.gunId = weapon.id;
+    p.ammo = nearest.ammo < 0 ? weapon.magSize : nearest.ammo;
+    p.spare = nearest.spare < 0 ? weapon.magazines - 1 : nearest.spare;
+    p.molotov = false;
+    p.reloadT = 0;
     nearest.visible = false;
     nearest.respawnT = pickupRespawn;
   }
@@ -723,6 +740,32 @@ class GameSimulation {
     return z;
   }
 
+  /// Local wall avoidance. A wall in the way makes the direct step short, so
+  /// the zombie slides perpendicular along that wall until the direct path is
+  /// clear again. The side is persisted per zombie so it does not oscillate at
+  /// a corner, and neighbours split evenly between the two directions.
+  Offset _chaseStep(ZombieState z, Offset target, double step, double radius) {
+    final delta = target - z.pos;
+    final dist = delta.distance;
+    if (dist < 1) return z.pos;
+    final heading = atan2(delta.dy, delta.dx);
+    final direct = _moveWithWalls(z.pos, Offset(cos(heading), sin(heading)) * step, radius);
+    if ((direct - z.pos).distance > step * .5) {
+      z.wallSide = 0;
+      return direct;
+    }
+    if (z.wallSide == 0) z.wallSide = z.zid.isEven ? 1 : -1;
+    for (final turn in [pi / 2, pi / 4, 3 * pi / 4]) {
+      final angle = heading + turn * z.wallSide;
+      final candidate = _moveWithWalls(z.pos, Offset(cos(angle), sin(angle)) * step, radius);
+      if ((candidate - z.pos).distance > step * .35) return candidate;
+    }
+    // That side is walled too (inside corner): turn around.
+    z.wallSide = -z.wallSide;
+    final angle = heading + (pi / 2) * z.wallSide;
+    return _moveWithWalls(z.pos, Offset(cos(angle), sin(angle)) * step, radius);
+  }
+
   void _updateZombies(double dt) {
     for (final z in state.zombies.values.toList()) {
       final data = GameData.instance.zombies[z.dataId];
@@ -753,7 +796,8 @@ class GameSimulation {
       }
       if (behavior == 'screamer' && z.abilityT <= 0) {
         z.abilityT = 8;
-        for (var i = 0; i < 3; i++) {
+        final budget = (maxHorde - state.zombies.length).clamp(0, 3);
+        for (var i = 0; i < budget; i++) {
           final p = z.pos + Offset(_rng.nextDouble() * 160 - 80, _rng.nextDouble() * 160 - 80);
           spawnZombie('normal', p, state.tier, state.wave);
         }
@@ -789,8 +833,8 @@ class GameSimulation {
         continue;
       }
       if (dist > data.attackRange * .9) {
-        final dir = toTarget / max(1, dist);
-        z.pos = _moveWithWalls(z.pos, dir * data.baseSpeed * (1 + .03 * (z.tier - 1)) * dt, data.radius);
+        final step = data.baseSpeed * (1 + .03 * (z.tier - 1)) * dt;
+        z.pos = _chaseStep(z, targetPos, step, data.radius);
       } else if (z.cooldown <= 0) {
         z.cooldown = data.attackCooldown;
         if (defend) {

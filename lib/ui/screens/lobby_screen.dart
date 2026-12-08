@@ -72,25 +72,52 @@ class _LobbyScreenState extends State<LobbyScreen> {
     if (room == null) {
       return const Scaffold(body: AppBackground(child: Center(child: CircularProgressIndicator())));
     }
+    final textScale = MediaQuery.textScalerOf(context).scale(12) / 12;
     return Scaffold(
       body: AppBackground(
         child: SafeArea(
           minimum: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              _Header(room: room, controller: controller),
-              const SizedBox(height: 10),
-              Expanded(
-                child: Row(
+          child: LayoutBuilder(builder: (context, constraints) {
+            final compact = constraints.maxWidth < 760 || textScale > 1.3;
+            final seats = _SeatsCard(
+              room: room,
+              controller: controller,
+              selected: _selectedPlayer,
+              onSelect: (id) => setState(() => _selectedPlayer = id),
+            );
+            final sidebar = _Sidebar(room: room, controller: controller);
+            final header = _Header(room: room, controller: controller);
+            if (compact) {
+              // Small screens and large system text scroll the whole lobby
+              // instead of squeezing two fixed columns.
+              return SingleChildScrollView(
+                child: Column(
                   children: [
-                    Expanded(child: _SeatsCard(room: room, controller: controller, selected: _selectedPlayer, onSelect: (id) => setState(() => _selectedPlayer = id))),
-                    const SizedBox(width: 12),
-                    SizedBox(width: MediaQuery.sizeOf(context).width < 760 ? 300 : 360, child: _Sidebar(room: room, controller: controller)),
+                    header,
+                    const SizedBox(height: 10),
+                    SizedBox(height: 300 * textScale.clamp(1.0, 1.4), child: seats),
+                    const SizedBox(height: 12),
+                    SizedBox(height: 340 * textScale.clamp(1.0, 1.4), child: sidebar),
                   ],
                 ),
-              ),
-            ],
-          ),
+              );
+            }
+            return Column(
+              children: [
+                header,
+                const SizedBox(height: 10),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Expanded(child: seats),
+                      const SizedBox(width: 12),
+                      SizedBox(width: 360, child: sidebar),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          }),
         ),
       ),
     );
@@ -243,11 +270,13 @@ class _SeatsCard extends StatelessWidget {
               // Fixed 76 dp rows: the seat card needs its avatar and three text
               // lines, and an aspect ratio cannot guarantee that at 236 dp.
               final columns = seatConstraints.maxWidth < 340 ? 1 : 2;
+              final scaler = MediaQuery.textScalerOf(context).scale(12) / 12;
+              final rowHeight = 86 * scaler.clamp(1.0, 2.0);
               return GridView.count(
               crossAxisCount: columns,
               mainAxisSpacing: 8,
               crossAxisSpacing: 8,
-              childAspectRatio: seatConstraints.maxWidth / columns / 86,
+              childAspectRatio: seatConstraints.maxWidth / columns / rowHeight,
               children: [
                 for (final seat in seats)
                   _SeatCard(

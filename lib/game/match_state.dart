@@ -44,13 +44,18 @@ class InputState {
         'b': buttons,
       };
 
-  static double _round(double v) => (v * 1000).round() / 1000;
+  static double _round(double v) => v.isFinite ? (v * 1000).round() / 1000 : 0;
+
+  static double _finite(num? value) {
+    final v = value?.toDouble() ?? 0;
+    return v.isFinite ? v : 0;
+  }
 
   factory InputState.fromJson(Map<String, dynamic> json) {
     final b = (json['b'] as num?)?.toInt() ?? 0;
     return InputState(
-      move: Offset((json['mx'] as num?)?.toDouble() ?? 0, (json['my'] as num?)?.toDouble() ?? 0),
-      aim: Offset((json['ax'] as num?)?.toDouble() ?? 0, (json['ay'] as num?)?.toDouble() ?? 0),
+      move: Offset(_finite(json['mx']), _finite(json['my'])),
+      aim: Offset(_finite(json['ax']), _finite(json['ay'])),
       shoot: b & 1 != 0,
       shootPressed: b & 2 != 0,
       reload: b & 4 != 0,
@@ -175,7 +180,7 @@ class PlayerState {
     pinT = (json['pi'] as num?)?.toDouble() ?? 0;
   }
 
-  static double _r(double v) => (v * 100).round() / 100;
+  static double _r(double v) => v.isFinite ? (v * 100).round() / 100 : 0;
 }
 
 class ZombieState {
@@ -202,6 +207,8 @@ class ZombieState {
   final int tier;
   final int wave;
   double rotation;
+  /// Host-only wall-follow side: 0 = none, 1/-1 = keep sliding that way.
+  int wallSide = 0;
   double cooldown;
   int grabbedPawn;
   double slow;
@@ -228,7 +235,7 @@ class ZombieState {
         rotation: (json['r'] as num?)?.toDouble() ?? 0,
       );
 
-  static double _r(double v) => (v * 100).round() / 100;
+  static double _r(double v) => v.isFinite ? (v * 100).round() / 100 : 0;
 }
 
 class PickupState {
@@ -275,7 +282,7 @@ class PickupState {
         visible: (json['v'] as num?)?.toInt() != 0,
       );
 
-  static double _r(double v) => (v * 100).round() / 100;
+  static double _r(double v) => v.isFinite ? (v * 100).round() / 100 : 0;
 }
 
 class ShotEffect {
