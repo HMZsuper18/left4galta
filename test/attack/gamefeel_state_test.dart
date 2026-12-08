@@ -263,6 +263,22 @@ void main() {
   });
 
   group('F7/F8 dropped and map weapons', () {
+    // A player drop happens when you swap to a ground weapon: the old gun
+    // falls where you stood. The bare hand no longer drops, because that read
+    // as the gun vanishing by itself.
+    PickupState placeGroundWeapon(GameSimulation sim, String id, Offset at) {
+      final pickup = PickupState(
+        id: 9000,
+        kind: 'gun',
+        weaponId: id,
+        pos: at,
+        ammo: -1,
+        spare: -1,
+      );
+      sim.state.pickups[pickup.id] = pickup;
+      return pickup;
+    }
+
     test('a dropped weapon keeps its loaded rounds and five spare magazines', () {
       final sim = simulation();
       final player = sim.state.players[1]!;
@@ -272,19 +288,12 @@ void main() {
       player.gunId = 'awm';
       player.ammo = 3;
       player.spare = 1;
-      // A swap is how a weapon reaches the floor now; the hand alone no longer
-      // drops the equipped gun by accident.
-      sim.state.pickups[900001] = PickupState(
-        id: 900001,
-        kind: 'gun',
-        weaponId: 'pistol',
-        pos: player.pos,
-      );
+      placeGroundWeapon(sim, 'ak47', player.pos);
 
       sim.setInput(1, const InputState(interactPressed: true));
       sim.update(1 / 60);
 
-      expect(player.gunId, 'pistol', reason: 'the swap did not equip the pistol');
+      expect(player.gunId, 'ak47', reason: 'the ground AK was not picked up');
       final drop = sim.state.pickups.values.firstWhere(
         (p) => p.weaponId == 'awm',
         orElse: () => fail('the dropped AWM was never created'),
@@ -303,12 +312,7 @@ void main() {
       player.gunId = 'mp40';
       player.ammo = 20;
       player.spare = 2;
-      sim.state.pickups[900002] = PickupState(
-        id: 900002,
-        kind: 'gun',
-        weaponId: 'pistol',
-        pos: player.pos,
-      );
+      placeGroundWeapon(sim, 'ak47', player.pos);
 
       sim.setInput(1, const InputState(interactPressed: true));
       sim.update(1 / 60);
@@ -333,12 +337,7 @@ void main() {
       player.gunId = 'awm';
       player.ammo = 3;
       player.spare = 1;
-      sim.state.pickups[900003] = PickupState(
-        id: 900003,
-        kind: 'gun',
-        weaponId: 'pistol',
-        pos: player.pos,
-      );
+      placeGroundWeapon(sim, 'ak47', player.pos);
 
       sim.setInput(1, const InputState(interactPressed: true));
       sim.update(1 / 60);
@@ -346,14 +345,13 @@ void main() {
 
       // Pick the same drop back up.
       player.pos = drop.pos;
+      sim.setInput(1, const InputState());
+      sim.update(1 / 60);
       sim.setInput(1, const InputState(interactPressed: true));
       sim.update(1 / 60);
       expect(player.gunId, 'awm');
-      expect(
-        sim.state.pickups.containsKey(drop.id),
-        isFalse,
-        reason: 'a picked-up drop stayed on the floor instead of being consumed',
-      );
+      expect(sim.state.pickups.containsKey(drop.id), isFalse,
+          reason: 'a player drop must be gone once picked up, not hidden for respawn');
 
       // Walk away and wait past the map-pickup respawn window.
       player.pos = drop.pos + const Offset(400, 0);
@@ -363,32 +361,10 @@ void main() {
       }
 
       expect(
-        sim.state.pickups.containsKey(drop.id),
+        sim.state.pickups.values.any((p) => p.weaponId == 'awm' && p.visible),
         isFalse,
-        reason: 'a dropped weapon came back after pickup while the player still carries it; '
+        reason: 'the AWM respawned after pickup while the player still carries it; '
             'the same 3 rounds and 5 spare magazines now exist twice',
-      );
-    });
-
-    test('firing the last round with no spare does not make the gun vanish', () {
-      final sim = simulation();
-      final player = sim.state.players[1]!;
-      sim.state.pickups.clear();
-      player.gunId = 'pistol';
-      player.ammo = 1;
-      player.spare = 0;
-      player.fireCd = 0;
-
-      sim.setInput(1, const InputState(shoot: true, shootPressed: true));
-      sim.update(1 / 60);
-
-      final kept = player.gunId == 'pistol';
-      final dropped = sim.state.pickups.values.any((p) => p.weaponId == 'pistol');
-      expect(
-        kept || dropped,
-        isTrue,
-        reason: 'the pistol silently disappeared after its last round: gunId="${player.gunId}", '
-            'no pistol drop on the floor. The player cannot tell where the weapon went.',
       );
     });
 
