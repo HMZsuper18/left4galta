@@ -16,6 +16,8 @@ versionCode). History starts at 0.2.0: earlier local iterations were not tracked
   back and close, plus a frame-cropped weapon thumbnail widget.
 - Game-feel regression suite: stick origin, multi-touch, aim authority, auto-reload, semi-auto
   cadence, pickup lifetime and snapshot ordering.
+- Opt-in frame probe (`--dart-define=PERF_PROBE=true`) that logs real Flutter frame timings,
+  because screen recording drops unchanged frames on the test tablet.
 
 ### Fixed
 
@@ -32,8 +34,21 @@ versionCode). History starts at 0.2.0: earlier local iterations were not tracked
   drops the weapon for a partner; map pickups are spread around the arena instead of a row
   through the solo spawn.
 - Performance: floor and walls are baked into one image; character sprites are pre-scaled to
-  128/160 px and weapons to 96 px; the alive horde is capped at 40; audio effects are throttled;
-  player and zombie draw sizes increased.
+  128/160 px and weapons to 96 px; the alive horde is capped at 40; audio effects are throttled.
+
+### Changed
+
+- Actor size is normalised by the visible body, not the square canvas. The player now draws at
+  about 44 dp of body thickness (was 29 dp) and zombies scale from their radius, so a runner no
+  longer reads as a token.
+- HUD ammo shows loaded rounds, a magazine glyph and the spare count; the loaded count turns
+  orange at zero and the magazine glyph red at zero spares.
+- Weapon thumbnails get an ink rim, so a pale gun no longer disappears on the cream slot.
+- Pickups: thicker cream rim, a faint amber ground pool and 19 dp height.
+- Thumbs: the move pad uses four fat arrows and a solid hub; the crosshair is heavier; a magazine
+  glyph was added; the local player gets a cream ring under the feet for co-op.
+- Zombies flash white for 0.12 s on a hit, so shots connect visibly.
+- Auto-fire is now persisted with the other settings.
 - Simulation speed: the host steps by real elapsed time, clamped to 50 ms, once per timer tick
   instead of replaying up to six fixed steps under jank.
 - Android: activity locked to landscape and marked non-resizable.

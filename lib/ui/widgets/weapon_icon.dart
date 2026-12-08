@@ -96,6 +96,23 @@ class _WeaponPainter extends CustomPainter {
       width: w,
       height: h,
     );
+    // Every slot gets an ink rim. Without it a pale weapon (the pistol is
+    // nearly the same value as the cream plate) disappeared into the HUD.
+    final rim = Paint()
+      ..colorFilter = const ColorFilter.mode(
+        Color(0xFF17110C),
+        BlendMode.srcIn,
+      )
+      ..filterQuality = FilterQuality.low;
+    final r = (size.width / 26).clamp(0.7, 1.0);
+    for (final offset in [
+      Offset(-r, 0),
+      Offset(r, 0),
+      Offset(0, -r),
+      Offset(0, r),
+    ]) {
+      canvas.drawImageRect(image, src, dst.shift(offset), rim);
+    }
     canvas.drawImageRect(
       image,
       src,

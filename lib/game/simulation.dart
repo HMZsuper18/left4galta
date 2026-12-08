@@ -787,6 +787,7 @@ class GameSimulation {
       if (data == null) continue;
       z.cooldown -= dt;
       z.abilityT -= dt;
+      if (z.hitT > 0) z.hitT -= dt;
       if (z.grabbedPawn >= 0) {
         final pawn = state.players[z.grabbedPawn];
         if (pawn == null || pawn.huggedBy != z.zid) {
@@ -897,6 +898,7 @@ class GameSimulation {
     if (data.behavior == 'armored' && !area) real *= .45;
     if (data.behavior == 'brute') real *= .85;
     z.hp -= real;
+    z.hitT = .12;
     if (z.zid == state.bossId) state.bossHp = max(0, z.hp);
     if (z.hp <= 0) {
       _killZombie(z, source, attackerPeer, attackerTeam);

@@ -22,6 +22,11 @@ class ArenaGame extends FlameGame {
   Sprite? _wall;
   final Map<String, Sprite> _playerSprites = {};
   final Map<String, Sprite> _zombieSprites = {};
+  /// Fraction of the square canvas that the visible body actually fills.
+  /// The 512 px art carries a lot of empty space, so a 72 px box drew a 29 px
+  /// pawn. Sizing is normalised by the visible body, not the canvas.
+  final Map<String, double> _playerFrac = {};
+  final Map<String, double> _zombieFrac = {};
   final Map<String, Sprite> _weaponSprites = {};
 
   @override
@@ -36,6 +41,7 @@ class ArenaGame extends FlameGame {
         in GameData.instance.zombies.values.map((z) => z.texture).toSet()) {
       _zombieSprites[texture] =
           await _smallSprite('sprites/characters/$texture', target: 160);
+      _zombieFrac[texture] = await _bodyHeightFraction(_zombieSprites[texture]!);
     }
     for (final name in [
       'player_soldier',
@@ -45,6 +51,7 @@ class ArenaGame extends FlameGame {
     ]) {
       _playerSprites[name] =
           await _smallSprite('sprites/characters/$name.png', target: 128);
+      _playerFrac[name] = await _bodyHeightFraction(_playerSprites[name]!);
     }
     for (final weapon in GameData.instance.weapons.values) {
       _weaponSprites[weapon.id] = await _smallSprite(
@@ -96,6 +103,30 @@ class ArenaGame extends FlameGame {
     );
     final image = await recorder.endRecording().toImage(w, h);
     return Sprite(image);
+  }
+
+  /// Visible height of the body as a fraction of the image height.
+  /// Used to draw the actor at a real on-screen size instead of sizing the
+  /// empty canvas around it.
+  Future<double> _bodyHeightFraction(Sprite sprite) async {
+    final data = await sprite.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    if (data == null) return 1;
+    final bytes = data.buffer.asUint8List();
+    final w = sprite.image.width;
+    final h = sprite.image.height;
+    var top = h;
+    var bottom = -1;
+    for (var y = 0; y < h; y++) {
+      final row = y * w * 4;
+      for (var x = 0; x < w; x++) {
+        if (bytes[row + x * 4 + 3] > 12) {
+          if (y < top) top = y;
+          if (y > bottom) bottom = y;
+        }
+      }
+    }
+    if (bottom < top) return 1;
+    return (bottom - top + 1) / h;
   }
 
   /// Bake the 540-tile floor and every wall into one image. Re-drawing each
@@ -170,6 +201,7 @@ class ArenaGame extends FlameGame {
           session,
           player,
           _playerSprites[name]!,
+          _playerFrac[name] ?? .45,
           player.id == state.localId,
         );
         _players[player.id] = view;
@@ -187,9 +219,16 @@ class ArenaGame extends FlameGame {
       if (view == null) {
         final data = GameData.instance.zombies[zombie.dataId];
         if (data == null || _zombieSprites.isEmpty) continue;
-        final sprite =
-            _zombieSprites[data.texture] ?? _zombieSprites.values.first;
-        view = _ZombieView(zombie, sprite, data);
+        final texture = _zombieSprites.containsKey(data.texture)
+            ? data.texture
+            : _zombieSprites.keys.first;
+        final sprite = _zombieSprites[texture]!;
+        view = _ZombieView(
+          zombie,
+          sprite,
+          _zombieFrac[texture] ?? .6,
+          data,
+        );
         _zombies[zombie.zid] = view;
         world.add(view);
       }
@@ -247,7 +286,7 @@ class _MapView extends Component {
 }
 
 class _PlayerView extends PositionComponent {
-  _PlayerView(this.session, this.player, this.sprite, this.isLocal)
+  _PlayerView(this.session, this.player, this.sprite, this.bodyFrac, this.isLocal)
     : super(
         position: Vector2(player.pos.dx, player.pos.dy),
         anchor: Anchor.center,
@@ -258,6 +297,7 @@ class _PlayerView extends PositionComponent {
   final MatchSession session;
   final PlayerState player;
   final Sprite sprite;
+  final double bodyFrac;
   final bool isLocal;
   Vector2 _target = Vector2.zero();
   final Vector2 _predicted = Vector2.zero();
@@ -356,6 +396,21 @@ class _PlayerView extends PositionComponent {
       3.2,
       ui.Paint()..color = team.withValues(alpha: .9),
     );
+    if (isLocal) {
+      // Cream ring under your own feet. In co-op the four survivors share one
+      // silhouette, so a teammate could not tell which pawn is theirs.
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(size.x / 2, size.y / 2 + 8),
+          width: 74,
+          height: 48,
+        ),
+        ui.Paint()
+          ..color = const Color(0xCCFFF3D8)
+          ..style = ui.PaintingStyle.stroke
+          ..strokeWidth = 2.4,
+      );
+    }
     final paint = ui.Paint()..filterQuality = ui.FilterQuality.medium;
     if (player.downed || player.dead) {
       paint.colorFilter = const ColorFilter.mode(
@@ -366,10 +421,12 @@ class _PlayerView extends PositionComponent {
     canvas.save();
     canvas.translate(size.x / 2, size.y / 2);
     canvas.rotate(angle);
+    // Normalise by the visible body: 44 dp of body, not 72 dp of canvas.
+    final side = (44 / bodyFrac).clamp(64.0, 128.0);
     canvas.drawImageRect(
       sprite.image,
       sprite.src,
-      Rect.fromCenter(center: Offset.zero, width: 72, height: 72),
+      Rect.fromCenter(center: Offset.zero, width: side, height: side),
       paint,
     );
     if (isLocal && !player.dead && !player.downed) {
@@ -400,7 +457,7 @@ class _PlayerView extends PositionComponent {
 }
 
 class _ZombieView extends PositionComponent {
-  _ZombieView(this.zombie, this.sprite, this.data)
+  _ZombieView(this.zombie, this.sprite, this.bodyFrac, this.data)
     : super(
         position: Vector2(zombie.pos.dx, zombie.pos.dy),
         anchor: Anchor.center,
@@ -409,6 +466,7 @@ class _ZombieView extends PositionComponent {
 
   final ZombieState zombie;
   final Sprite sprite;
+  final double bodyFrac;
   final dynamic data;
   Vector2 _target = Vector2.zero();
   double _targetAngle = 0;
@@ -448,15 +506,25 @@ class _ZombieView extends PositionComponent {
       ui.Paint()..color = const Color(0x44000000),
     );
     final paint = ui.Paint()..filterQuality = ui.FilterQuality.medium;
-    final side = math.min(radius * 3.5, 176.0);
+    // A visible body thickness in dp, so the runner does not draw at 22 dp
+    // just because its canvas is mostly empty.
+    final thickness = (radius * 1.9).clamp(30.0, 88.0);
+    final side = (thickness / bodyFrac).clamp(44.0, 300.0);
+    final dst = Rect.fromCenter(center: Offset.zero, width: side, height: side);
     canvas.save();
     canvas.rotate(angle);
-    canvas.drawImageRect(
-      sprite.image,
-      sprite.src,
-      Rect.fromCenter(center: Offset.zero, width: side, height: side),
-      paint,
-    );
+    canvas.drawImageRect(sprite.image, sprite.src, dst, paint);
+    if (zombie.hitT > 0) {
+      // Light hit flash. Without it the 3-5 frame tracer was the only sign a
+      // shot connected.
+      final flash = ui.Paint()
+        ..colorFilter = const ui.ColorFilter.mode(
+          Color(0x8CFFFFFF),
+          ui.BlendMode.srcIn,
+        )
+        ..filterQuality = ui.FilterQuality.medium;
+      canvas.drawImageRect(sprite.image, sprite.src, dst, flash);
+    }
     canvas.restore();
     final hpFrac = (zombie.hp / zombie.maxHp).clamp(0, 1);
     if (hpFrac < .99) {
@@ -508,8 +576,14 @@ class _PickupView extends PositionComponent {
     // A ground object, not a HUD slot: shadow, then a soft glow only when the
     // local pawn can actually pick it up.
     canvas.drawOval(
-      Rect.fromCenter(center: const Offset(0, 10), width: 36, height: 13),
+      Rect.fromCenter(center: const Offset(0, 10), width: 40, height: 14),
       ui.Paint()..color = const Color(0x55000000),
+    );
+    // A faint amber pool under the item. Seven of eight weapon fills are
+    // darker than the grass, so the rim alone was too quiet on the floor.
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(0, 4), width: 40, height: 18),
+      ui.Paint()..color = const Color(0x33FFC46A),
     );
     if (inRange) {
       // A small marker on the item, not a big ring around the player's feet.
@@ -554,8 +628,8 @@ class _PickupView extends PositionComponent {
     }
     final frame = GameData.instance.weaponFrames[pickup.weaponId];
     final aspect = frame == null ? 2.0 : frame.width / frame.height;
-    final height = 16.0;
-    final width = (height * aspect).clamp(12.0, 44.0);
+    final height = 19.0;
+    final width = (height * aspect).clamp(14.0, 50.0);
     final dst = Rect.fromCenter(center: Offset.zero, width: width, height: height);
     // A thin cream rim around the silhouette. Without it seven of the eight
     // weapons sat at 1.2-2.3:1 against the grass and simply disappeared.
@@ -566,10 +640,12 @@ class _PickupView extends PositionComponent {
       )
       ..filterQuality = ui.FilterQuality.low;
     for (final offset in const [
-      Offset(-1.6, 0),
-      Offset(1.6, 0),
-      Offset(0, -1.6),
-      Offset(0, 1.6),
+      Offset(-2.2, 0),
+      Offset(2.2, 0),
+      Offset(0, -2.2),
+      Offset(0, 2.2),
+      Offset(-1.4, -1.4),
+      Offset(1.4, 1.4),
     ]) {
       canvas.drawImageRect(sprite.image, sprite.src, dst.shift(offset), rim);
     }

@@ -12,6 +12,29 @@ import 'services/settings_store.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Opt-in frame probe (`flutter build apk --dart-define=PERF_PROBE=true`).
+  // Screen recording drops unchanged frames on this tablet, so it cannot
+  // measure FPS; Flutter's own frame timings can.
+  if (const bool.fromEnvironment('PERF_PROBE')) {
+    final samples = <int>[];
+    WidgetsBinding.instance.addTimingsCallback((timings) {
+      for (final t in timings) {
+        samples.add(t.totalSpan.inMicroseconds);
+      }
+      if (samples.length >= 60) {
+        samples.sort();
+        final mean = samples.reduce((a, b) => a + b) / samples.length;
+        final p95 = samples[(samples.length * .95).floor()];
+        debugPrint(
+          'FPSPROBE n=${samples.length} '
+          'mean=${(mean / 1000).toStringAsFixed(1)}ms '
+          'p95=${(p95 / 1000).toStringAsFixed(1)}ms '
+          'fps=${(1e6 / mean).toStringAsFixed(1)}',
+        );
+        samples.clear();
+      }
+    });
+  }
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,

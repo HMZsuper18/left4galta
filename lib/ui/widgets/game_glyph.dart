@@ -18,6 +18,7 @@ enum GameGlyphType {
   reload,
   cross,
   bullet,
+  mags,
   skull,
   users,
   settings,
@@ -119,28 +120,56 @@ class _GlyphPainter extends CustomPainter {
           fill,
         );
       case GameGlyphType.move:
+        // Four fat arrows and a solid hub. The old thin ring made the whole
+        // glyph collapse into a diamond at 24 px.
         for (var i = 0; i < 4; i++) {
           canvas.save();
           canvas.translate(12, 12);
           canvas.rotate(i * math.pi / 2);
           canvas.drawPath(
             Path()
-              ..moveTo(0, -9.5)
-              ..lineTo(3.4, -5.2)
-              ..lineTo(-3.4, -5.2)
+              ..moveTo(0, -10.6)
+              ..lineTo(4.8, -4.4)
+              ..lineTo(-4.8, -4.4)
               ..close(),
             fill,
           );
           canvas.restore();
         }
-        canvas.drawCircle(const Offset(12, 12), 2.6, stroke);
+        canvas.drawCircle(const Offset(12, 12), 3.2, fill);
       case GameGlyphType.target:
-        canvas.drawCircle(const Offset(12, 12), 6.8, stroke);
-        canvas.drawLine(const Offset(12, 1.8), const Offset(12, 5.6), stroke);
-        canvas.drawLine(const Offset(12, 18.4), const Offset(12, 22.2), stroke);
-        canvas.drawLine(const Offset(1.8, 12), const Offset(5.6, 12), stroke);
-        canvas.drawLine(const Offset(18.4, 12), const Offset(22.2, 12), stroke);
-        canvas.drawCircle(const Offset(12, 12), 1.8, fill);
+        final heavy = Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth * 1.5
+          ..strokeCap = StrokeCap.round;
+        canvas.drawCircle(const Offset(12, 12), 6.2, heavy);
+        canvas.drawLine(const Offset(12, 1.6), const Offset(12, 5.0), heavy);
+        canvas.drawLine(const Offset(12, 19.0), const Offset(12, 22.4), heavy);
+        canvas.drawLine(const Offset(1.6, 12), const Offset(5.0, 12), heavy);
+        canvas.drawLine(const Offset(19.0, 12), const Offset(22.4, 12), heavy);
+        canvas.drawCircle(const Offset(12, 12), 2.8, fill);
+      case GameGlyphType.mags:
+        // Two spare magazines, drawn as a solid pair. Reads at 10 dp where a
+        // slash between loaded rounds and magazines did not.
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(4.6, 6.0, 6.4, 12.0),
+            const Radius.circular(1.6),
+          ),
+          fill,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            const Rect.fromLTWH(13.0, 8.4, 6.4, 9.6),
+            const Radius.circular(1.6),
+          ),
+          fill,
+        );
+        canvas.drawRect(
+          const Rect.fromLTWH(5.4, 9.4, 4.8, 1.6),
+          Paint()..color = const Color(0x66000000),
+        );
       case GameGlyphType.gun:
         canvas.drawPath(
           Path()

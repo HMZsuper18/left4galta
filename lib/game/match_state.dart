@@ -213,6 +213,8 @@ class ZombieState {
   int grabbedPawn;
   double slow;
   double abilityT;
+  /// Local-only hit flash timer. Visual feedback, never sent in a snapshot.
+  double hitT = 0;
 
   Map<String, dynamic> toSnapshot() => {
         'id': zid,

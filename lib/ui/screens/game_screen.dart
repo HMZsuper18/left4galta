@@ -688,20 +688,40 @@ class _Vitals extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: '${local?.ammo ?? 0}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Cairo',
                           fontWeight: FontWeight.w900,
                           fontSize: 14,
-                          color: AppColors.cream,
+                          color: (local?.ammo ?? 0) > 0
+                              ? AppColors.cream
+                              : AppColors.orange,
+                        ),
+                      ),
+                      // A magazine glyph between the counts. `12 / 5` read
+                      // like an impossible "12 of 5"; the pair of mags says
+                      // the second number is spare magazines.
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 5, right: 2),
+                          child: GameGlyph(
+                            GameGlyphType.mags,
+                            size: 10,
+                            color: (local?.spare ?? 0) > 0
+                                ? AppColors.mutedOnCard
+                                : AppColors.dangerText,
+                          ),
                         ),
                       ),
                       TextSpan(
-                        text: ' / ${local?.spare ?? 0}',
-                        style: const TextStyle(
+                        text: '${local?.spare ?? 0}',
+                        style: TextStyle(
                           fontFamily: 'Cairo',
                           fontWeight: FontWeight.w700,
                           fontSize: 11,
-                          color: AppColors.mutedOnCard,
+                          color: (local?.spare ?? 0) > 0
+                              ? AppColors.mutedOnCard
+                              : AppColors.dangerText,
                         ),
                       ),
                     ],

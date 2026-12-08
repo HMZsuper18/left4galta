@@ -61,6 +61,7 @@ class SettingsStore extends ChangeNotifier {
     await _prefs.setDouble('aim', aimSensitivity);
     await _prefs.setDouble('joy_size', this.joystickScale);
     await _prefs.setDouble('joy_alpha', this.joystickOpacity);
+    await _prefs.setBool('auto_fire', this.autoFire);
     notifyListeners();
   }
 
