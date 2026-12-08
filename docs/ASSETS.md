@@ -1,38 +1,41 @@
 # Character, enemy and weapon assets
 
-All art here is original to Left 4 Galta. The Bon Bon mini-game was used only as a layout and control reference; none of its files are included.
+The game uses the **Galta Arcade** kit: a top-down chibi language with the head at the leading end, two eyes on the front rim, a wide shoulder yoke and short trailing legs. It is original art, drawn from primitives. No Bon Bon or Left 4 Dead files are included.
+
+Full style card: [docs/design/STYLE_CARD.md](design/STYLE_CARD.md). Visual one-pager: `docs/assets/style-card.png`.
 
 ## Character and enemy sheets
 
 - 512 x 512 RGBA PNG.
-- Facing +X. The game rotates the sprite to the aim angle.
-- True overhead construction: the head sits on the pivot, shoulders and body are centred around it, and the top of the head is hair/helmet with only a visor, cap brim or forehead at the front. No profile face.
+- Facing +X. The whole sprite rotates to the aim angle.
+- Head at the leading end, shoulder yoke behind it, legs/boots trailing at the back.
+- Two eyes and a mouth on the leading rim, so 90/180/270 still read as a face looking that way.
 - No baked shadow, team ring or muzzle flash.
-- Content stays inside a 440 px safe circle (x 36-476).
+- Art stays inside a 440 px circle in the middle of the canvas.
 
-| File | Role |
+| File | Contour idea |
 | --- | --- |
-| `player_survivor.png` | brown jacket, cap, rifle |
-| `player_soldier.png` | green helmet and vest, rifle |
-| `player_woman.png` | red jacket, ponytail, SMG |
-| `player_blue.png` | blue hoodie, beanie, rifle |
-| `zombie_normal.png` | baseline undead |
-| `zombie_runner.png` | lean fast enemy |
-| `zombie_armored.png` | plated enemy with shield |
-| `zombie_brute.png` | large heavy enemy |
-| `zombie_spitter.png` | bloated acid enemy |
-| `zombie_screamer.png` | pale long-haired screamer |
-| `zombie_boss.png` | spiked chapter boss |
+| `player_survivor.png` | cap, brim tab, boxy backpack |
+| `player_soldier.png` | flat shoulder bar, green helmet, tan jacket |
+| `player_woman.png` | ponytail breaking the back contour, short SMG |
+| `player_blue.png` | hood roll, beanie pompom |
+| `zombie_normal.png` | one arm thrown forward, one folded |
+| `zombie_runner.png` | both arms forward, rag tail, narrow body |
+| `zombie_armored.png` | flat shoulder bar, slab shield |
+| `zombie_brute.png` | pear body, two shoulder balls, tiny head |
+| `zombie_spitter.png` | belly pushed ahead of the head, acid drips |
+| `zombie_screamer.png` | hair fan, hands at the mouth |
+| `zombie_boss.png` | bone spike ridge around the back |
 
 The 16 ids in `assets/data/zombies.json` map onto the seven zombie files by shape. Tints are white so the painted palette is authoritative.
 
 ## Weapon pickups
 
-- 256 x 256 RGBA PNG.
-- Horizontal, muzzle to +X.
-- Drawn in a 46 x 46 logical box, preserving the square source aspect.
-- One warm orange accent per weapon for pickup readability.
-- `assets/data/weapon_frames.json` stores each texture's opaque source rectangle. Pickups draw at a fixed 28 px height and take their width from that frame, so a pistol does not become as long as an AK.
+- 256 x 256 RGBA PNG, muzzle to +X.
+- One alpha island each. The AWM scope mounts to the receiver; the rifle front sight mounts to the barrel.
+- `assets/data/weapon_frames.json` stores each texture's opaque source rectangle.
+- The game draws pickups at a fixed 30 px height and takes the width from that frame, so a pistol stays short and a shotgun stays long.
+- No runtime cream tint. Only the molotov pickup is tinted orange.
 
 | File | Weapon |
 | --- | --- |
@@ -45,17 +48,21 @@ The 16 ids in `assets/data/zombies.json` map onto the seven zombie files by shap
 | `weapon_rpg7.png` | RPG-7 |
 | `weapon_shotgun.png` | shotgun |
 
-## Reproducing
+## Palette and line rules
+
+The full palette, three-tone cel recipe, silhouette codes and tint policy are in the style card. Core rules:
+
+- Ink `#0D0B0A` organic, `#0B0F13` gear.
+- Outer outline 14 px at 512, detail 6 to 8 px.
+- Three flat tones per material: base, shade at +15/+15, highlight at -30/-30.
+- Light is top-left in sprite space, so it rotates with the body.
+- Value order: head lightest, torso mid, legs darkest.
+- One accent hue per character.
+
+## Reproduce
 
 ```bash
-python3 tools/gen_asset_pack.py
+python3 tools/gen_galta_arcade.py
 ```
 
-Preview sheets: `docs/assets/characters.png` and `docs/assets/weapons.png`.
-
-## Rules for future assets
-
-- Keep the +X facing convention.
-- Keep the dark outline and one top-left light source.
-- Keep silhouettes readable at 47 to 88 logical px.
-- Do not bake ground shadows or UI rings into character files.
+The generator writes characters and weapons into the game asset folders, regenerates `assets/data/weapon_frames.json`, and writes the preview sheets into `docs/assets/`.

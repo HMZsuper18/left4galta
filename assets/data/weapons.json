@@ -15,9 +15,9 @@
     "automatic": true,
     "texture": "weapon_ak47.png",
     "tint": [
-      230,
-      166,
-      102,
+      255,
+      255,
+      255,
       255
     ]
   },
@@ -37,8 +37,8 @@
     "automatic": false,
     "texture": "weapon_awm.png",
     "tint": [
-      166,
-      204,
+      255,
+      255,
       255,
       255
     ]
@@ -59,9 +59,9 @@
     "automatic": true,
     "texture": "weapon_minigun.png",
     "tint": [
-      166,
-      166,
-      166,
+      255,
+      255,
+      255,
       255
     ]
   },
@@ -81,9 +81,9 @@
     "automatic": true,
     "texture": "weapon_mp40.png",
     "tint": [
-      242,
-      178,
-      128,
+      255,
+      255,
+      255,
       255
     ]
   },
@@ -103,9 +103,9 @@
     "automatic": true,
     "texture": "weapon_mp5.png",
     "tint": [
-      204,
-      204,
-      242,
+      255,
+      255,
+      255,
       255
     ]
   },
@@ -147,9 +147,9 @@
     "automatic": false,
     "texture": "weapon_rpg7.png",
     "tint": [
-      128,
-      230,
-      102,
+      255,
+      255,
+      255,
       255
     ]
   },
@@ -170,8 +170,8 @@
     "texture": "weapon_shotgun.png",
     "tint": [
       255,
-      191,
-      115,
+      255,
+      255,
       255
     ]
   }

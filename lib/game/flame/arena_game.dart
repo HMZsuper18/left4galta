@@ -219,7 +219,7 @@ class _PlayerView extends PositionComponent {
     : super(
         position: Vector2(player.pos.dx, player.pos.dy),
         anchor: Anchor.center,
-        size: Vector2(56, 56),
+        size: Vector2(64, 64),
         priority: 20,
       );
 
@@ -270,7 +270,7 @@ class _PlayerView extends PositionComponent {
       3.2,
       ui.Paint()..color = team.withValues(alpha: .9),
     );
-    final paint = ui.Paint()..filterQuality = ui.FilterQuality.low;
+    final paint = ui.Paint()..filterQuality = ui.FilterQuality.medium;
     if (player.downed || player.dead) {
       paint.colorFilter = const ColorFilter.mode(
         Color(0xFF6B6B6B),
@@ -283,7 +283,7 @@ class _PlayerView extends PositionComponent {
     canvas.drawImageRect(
       sprite.image,
       sprite.src,
-      Rect.fromCenter(center: Offset.zero, width: 56, height: 56),
+      Rect.fromCenter(center: Offset.zero, width: 64, height: 64),
       paint,
     );
     canvas.restore();
@@ -337,7 +337,6 @@ class _ZombieView extends PositionComponent {
   @override
   void render(ui.Canvas canvas) {
     final radius = data.radius as double;
-    final tint = data.tint as Color;
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(0, radius * .55),
@@ -346,10 +345,8 @@ class _ZombieView extends PositionComponent {
       ),
       ui.Paint()..color = const Color(0x44000000),
     );
-    final paint = ui.Paint()
-      ..colorFilter = ColorFilter.mode(tint, BlendMode.modulate)
-      ..filterQuality = ui.FilterQuality.low;
-    final side = radius * 2.6;
+    final paint = ui.Paint()..filterQuality = ui.FilterQuality.medium;
+    final side = math.min(radius * 3.2, 160.0);
     canvas.save();
     canvas.rotate(angle);
     canvas.drawImageRect(
@@ -446,14 +443,16 @@ class _PickupView extends PositionComponent {
       canvas.drawLine(const Offset(0, -8), const Offset(0, 8), cross);
       return;
     }
-    final paint = ui.Paint()
-      ..colorFilter = ColorFilter.mode(
-        molotov ? const Color(0xFFFF8A3D) : const Color(0xFFF7F1DF),
+    final paint = ui.Paint()..filterQuality = ui.FilterQuality.medium;
+    if (molotov) {
+      paint.colorFilter = const ColorFilter.mode(
+        Color(0xFFFF8A3D),
         BlendMode.modulate,
       );
+    }
     final frame = GameData.instance.weaponFrames[pickup.weaponId];
     final aspect = frame == null ? 2.0 : frame.width / frame.height;
-    final height = 28.0;
+    final height = 30.0;
     final width = (height * aspect).clamp(24.0, 96.0);
     canvas.drawImageRect(
       sprite.image,
