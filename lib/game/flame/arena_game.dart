@@ -6,6 +6,7 @@ import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/game_data.dart';
+import '../../models/zombie_anim.dart';
 import '../match_session.dart';
 import '../simulation.dart';
 import '../match_state.dart';
@@ -19,13 +20,12 @@ class ArenaGame extends FlameGame {
   final Map<int, _PickupView> _pickups = {};
   late final _OverlayView _overlay;
   late final _HordeView _horde;
-  /// Drives the local walk and attack cycle; visuals only, never synced.
-  double animT = 0;
   ui.Image? _shadowImage;
   Sprite? _floor;
   Sprite? _wall;
   final Map<String, Sprite> _playerSprites = {};
   final Map<String, Sprite> _zombieSprites = {};
+  final Map<String, ZombieAnim> _zombieAnims = {};
   /// Fraction of the square canvas that the visible body actually fills.
   /// The 512 px art carries a lot of empty space, so a 72 px box drew a 29 px
   /// pawn. Sizing is normalised by the visible body, not the canvas.
@@ -46,6 +46,15 @@ class ArenaGame extends FlameGame {
       _zombieSprites[texture] =
           await _smallSprite('sprites/characters/$texture', target: 160);
       _zombieFrac[texture] = await _bodyHeightFraction(_zombieSprites[texture]!);
+    }
+    for (final entry in GameData.instance.animSpecs.entries) {
+      try {
+        final image =
+            await images.load('sprites/zombies/anim/${entry.key}.png');
+        _zombieAnims[entry.key] = ZombieAnim(image: image, spec: entry.value);
+      } catch (_) {
+        // Missing atlas: the still sprite stays as the fallback below.
+      }
     }
     for (final name in [
       'player_soldier',
@@ -201,7 +210,6 @@ class ArenaGame extends FlameGame {
   @override
   void update(double dt) {
     super.update(dt);
-    animT += dt;
     _syncEntities();
     _followLocal();
   }
@@ -212,13 +220,21 @@ class ArenaGame extends FlameGame {
     final side = (thickness / view.bodyFrac).clamp(44.0, 300.0);
     world.add(
       _CorpseView(
-        view.sprite,
+        view.anim,
         view.position.clone(),
         view.angle,
         side,
         radius,
       ),
     );
+  }
+
+  ZombieAnim? _animFor(String texture) {
+    final archetype = texture.replaceAll('.png', '');
+    final anim = _zombieAnims[archetype];
+    if (anim != null) return anim;
+    final still = _zombieSprites[texture];
+    return still == null ? null : ZombieAnim.single(still.image);
   }
 
   void _syncEntities({bool force = false}) {
@@ -257,10 +273,11 @@ class ArenaGame extends FlameGame {
         final texture = _zombieSprites.containsKey(data.texture)
             ? data.texture
             : _zombieSprites.keys.first;
-        final sprite = _zombieSprites[texture]!;
+        final anim = _animFor(texture);
+        if (anim == null) continue;
         view = _ZombieView(
           zombie,
-          sprite,
+          anim,
           _zombieFrac[texture] ?? .6,
           data,
         );
@@ -547,22 +564,28 @@ class _HordeView extends Component {
           translateY: view.position.y + radius * .55,
         ),
       );
-      final src = view.sprite.src;
-      final batch = groups.putIfAbsent(view.sprite.image, _SpriteBatch.new);
-      // Walk cycle: a small roll and bob, phase offset per zombie so a pack
-      // does not move in lockstep. It reads as a shamble at 40-70 px.
-      final phase = game.animT * 9 + view.zombie.zid * 1.7;
+      final src = view.anim.rectFor(
+        view.zombie.attackT > 0
+            ? view.anim.attackSlot(
+                view.zombie.attackT,
+                ZombieState.attackAnim,
+              )
+            : view.anim.walkSlot(view.walkPhase),
+      );
+      final batch = groups.putIfAbsent(view.anim.image, _SpriteBatch.new);
+      // The frames carry the gait; only a light bob and a short forward
+      // lunge on attack are added so a pack does not look mechanical.
       final attacking = view.zombie.attackT > 0;
       final attackP = attacking
           ? (1 - view.zombie.attackT / ZombieState.attackAnim).clamp(0.0, 1.0)
           : 0.0;
-      final lunge = math.sin(attackP * math.pi) * 10;
-      final wobble = attacking ? 0.0 : math.sin(phase) * .06;
-      final bob = attacking ? 0.0 : math.sin(phase * 2) * 2.2;
-      final step = attacking ? 1.0 : 1 + math.sin(phase * 2) * .02;
+      final lunge = math.sin(attackP * math.pi) * 4;
+      final bob = attacking
+          ? 0.0
+          : math.sin(view.walkPhase * math.pi / 2) * 1.2;
       final transform = ui.RSTransform.fromComponents(
-        rotation: view.angle + wobble,
-        scale: side / src.width * step * (1 + lunge * .006),
+        rotation: view.angle,
+        scale: side / src.width,
         anchorX: src.width / 2,
         anchorY: src.height / 2,
         translateX: view.position.x + math.cos(view.angle) * lunge,
@@ -616,38 +639,47 @@ class _HordeView extends Component {
   }
 }
 
-/// A short death animation: the body keels over, shrinks and fades, leaving a
-/// dark pool. Purely visual, so it works from a host or a guest snapshot.
+/// Plays the four death frames in place, holds the last pose briefly, then
+/// fades out. Purely visual, so it works from a host or a guest snapshot.
 class _CorpseView extends PositionComponent {
-  _CorpseView(this.sprite, Vector2 pos, this.startAngle, this.side, this.radius)
+  _CorpseView(this.anim, Vector2 pos, this.startAngle, this.side, this.radius)
     : super(position: pos, priority: 9);
 
-  static const double duration = .6;
-  final Sprite sprite;
+  static const double fadeDuration = .45;
+  final ZombieAnim anim;
   final double startAngle;
   final double side;
   final double radius;
   double t = 0;
 
+  double get _holdEnd {
+    final spec = anim.spec;
+    if (spec.deathFps <= 0) return .6;
+    return spec.death / spec.deathFps + spec.deathHold;
+  }
+
   @override
   void update(double dt) {
     super.update(dt);
     t += dt;
-    if (t >= duration) removeFromParent();
+    if (t >= _holdEnd + fadeDuration) removeFromParent();
   }
 
   @override
   void render(ui.Canvas canvas) {
-    final p = (t / duration).clamp(0.0, 1.0);
-    final ease = Curves.easeOut.transform(p);
-    final alpha = 1 - p;
+    final alpha = t <= _holdEnd
+        ? 1.0
+        : (1 - (t - _holdEnd) / fadeDuration).clamp(0.0, 1.0);
     if (alpha <= 0) return;
     canvas.save();
-    canvas.rotate(startAngle + ease * math.pi / 2);
-    canvas.saveLayer(
-      Rect.fromCircle(center: Offset.zero, radius: side),
-      ui.Paint()..color = Color.fromARGB((alpha * 255).round(), 255, 255, 255),
-    );
+    canvas.rotate(startAngle);
+    if (alpha < 1) {
+      canvas.saveLayer(
+        Rect.fromCircle(center: Offset.zero, radius: side),
+        ui.Paint()
+          ..color = Color.fromARGB((alpha * 255).round(), 255, 255, 255),
+      );
+    }
     canvas.drawOval(
       Rect.fromCenter(
         center: Offset(0, radius * .55),
@@ -656,14 +688,13 @@ class _CorpseView extends PositionComponent {
       ),
       ui.Paint()..color = const Color(0x55000000),
     );
-    final w = side * (1 - .18 * ease);
     canvas.drawImageRect(
-      sprite.image,
-      sprite.src,
-      Rect.fromCenter(center: Offset.zero, width: w, height: w),
-      ui.Paint()..filterQuality = ui.FilterQuality.none,
+      anim.image,
+      anim.rectFor(anim.deathSlot(t)),
+      Rect.fromCenter(center: Offset.zero, width: side, height: side),
+      ui.Paint()..filterQuality = ui.FilterQuality.low,
     );
-    canvas.restore();
+    if (alpha < 1) canvas.restore();
     canvas.restore();
   }
 }
@@ -676,17 +707,21 @@ class _SpriteBatch {
 }
 
 class _ZombieView extends PositionComponent {
-  _ZombieView(this.zombie, this.sprite, this.bodyFrac, this.data)
-    : super(
+  _ZombieView(this.zombie, this.anim, this.bodyFrac, this.data)
+    : walkPhase = (zombie.zid * 0.37) % 4,
+      super(
         position: Vector2(zombie.pos.dx, zombie.pos.dy),
         anchor: Anchor.center,
         priority: 10,
       );
 
   final ZombieState zombie;
-  final Sprite sprite;
+  final ZombieAnim anim;
   final double bodyFrac;
   final dynamic data;
+  /// Advances in animation frames, offset per zombie so a pack does not step
+  /// in lockstep.
+  double walkPhase;
   Vector2 _target = Vector2.zero();
   double _targetAngle = 0;
 
@@ -711,6 +746,13 @@ class _ZombieView extends PositionComponent {
       delta += math.pi * 2;
     }
     angle += delta * (dt * 14).clamp(0, 1);
+    if (zombie.attackT <= 0 && anim.spec.walkFps > 0) {
+      // Faster types step faster; the phase still follows time, so a zombie
+      // pressed against a wall keeps its gait instead of freezing.
+      final speed = (data.baseSpeed as num).toDouble();
+      final rate = (speed / 60).clamp(.75, 1.6);
+      walkPhase += dt * anim.spec.walkFps * rate;
+    }
   }
 
   @override

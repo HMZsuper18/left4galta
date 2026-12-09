@@ -29,6 +29,20 @@ Full style card: [docs/design/STYLE_CARD.md](design/STYLE_CARD.md). Visual one-p
 
 The 16 ids in `assets/data/zombies.json` map onto the seven zombie files by shape. Tints are white so the painted palette is authoritative.
 
+## Enemy animation atlases
+
+`assets/sprites/zombies/anim/` holds one 1152 x 384 RGBA atlas per archetype (same seven names as the still sprites), packed as a 6 x 2 grid of 192 px frames:
+
+| Slot | State | Frames | Rate |
+| --- | --- | --- | --- |
+| 0-3 | walk | 4 | 8 fps |
+| 4-6 | attack | 3 | 10 fps |
+| 7-10 | death | 4 | 8 fps, last frame held 3 frames |
+
+`assets/data/zombie_anim.json` carries the frame counts, fps and grid width. Walk advances with time and a per-zombie phase offset; attack is driven by the synced `attackT`; death plays after the zombie leaves the simulation and fades out. The still `zombie_*.png` files remain as the fallback if an atlas is missing.
+
+The 512 px source frames and the generator live in `Shared/left4galta/art/animation/`; only the downscaled atlases are shipped. A 6-column grid keeps the texture width at 1152 px, under the 2048 limit of older mobile GPUs.
+
 ## Weapon pickups
 
 - 256 x 256 RGBA PNG, muzzle to +X.

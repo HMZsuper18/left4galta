@@ -567,7 +567,7 @@ class GameSimulation {
   void _fireWeapon(PlayerState p, WeaponData weapon) {
     final baseAngle = atan2(p.aim.dy, p.aim.dx);
     if (weapon.projectileSpeed > 0 || weapon.explosionRadius > 0) {
-      final from = p.pos + p.aim * 28;
+      final from = p.pos + p.aim * 18;
       final endpoint = _rayEndpoint(from, p.aim, weapon.rangePx);
       final hit = _firstHit(from, endpoint, p, weapon.rangePx);
       final at = hit?.point ?? endpoint;
@@ -579,7 +579,7 @@ class GameSimulation {
       final spread = (weapon.spreadDeg * (pi / 180)) * (_rng.nextDouble() * 2 - 1);
       final angle = baseAngle + spread;
       final dir = Offset(cos(angle), sin(angle));
-      final from = p.pos + dir * 30;
+      final from = p.pos + dir * 18;
       final to = _rayEndpoint(from, dir, weapon.rangePx);
       final hit = _firstHit(from, to, p, weapon.rangePx);
       if (hit != null) {
@@ -1101,7 +1101,7 @@ class GameSimulation {
         final data = GameData.instance.zombies[z.dataId];
         if (data == null) continue;
         final d = _rayCircleDistance(from, n, z.pos, data.radius);
-        if (d != null && d > 0 && d < bestDist) {
+        if (d != null && d < bestDist) {
           bestDist = d;
           bestZ = z;
         }
@@ -1110,7 +1110,7 @@ class GameSimulation {
       for (final p in state.players.values) {
         if (p.id == shooter.id || p.dead || p.downed) continue;
         final d = _rayCircleDistance(from, n, p.pos, 22);
-        if (d != null && d > 0 && d < bestDist) {
+        if (d != null && d < bestDist) {
           bestDist = d;
           bestP = p;
         }
@@ -1129,7 +1129,11 @@ class GameSimulation {
     final d2 = (center.dx - px) * (center.dx - px) + (center.dy - py) * (center.dy - py);
     if (d2 > radius * radius) return null;
     final offset = sqrt(max(0, radius * radius - d2));
-    return t - offset;
+    // A zombie whose body already overlaps the muzzle origin has its entry
+    // point behind the ray start. That is still a hit at zero range, not a
+    // miss: this is why point-blank shots used to pass through a biting
+    // zombie.
+    return max(0, t - offset);
   }
 
   double? _rayRectDistance(Offset from, Offset dir, Rect rect) {

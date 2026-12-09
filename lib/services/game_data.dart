@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import '../models/weapon_data.dart';
+import '../models/zombie_anim.dart';
 import '../models/zombie_data.dart';
 
 class GameData {
@@ -10,6 +11,7 @@ class GameData {
   final Map<String, WeaponData> weapons = {};
   final Map<String, ZombieData> zombies = {};
   final Map<String, Rect> weaponFrames = {};
+  final Map<String, ZombieAnimSpec> animSpecs = {};
   bool _loaded = false;
 
   Future<void> load() async {
@@ -33,6 +35,14 @@ class GameData {
         v[2].toDouble(),
         v[3].toDouble(),
       );
+    }
+    final animJson =
+        jsonDecode(await rootBundle.loadString('assets/data/zombie_anim.json'))
+            as Map;
+    final anim = animJson.cast<String, dynamic>();
+    final archetypes = (anim['archetypes'] as Map).keys.cast<String>();
+    for (final name in archetypes) {
+      animSpecs[name] = ZombieAnimSpec.fromJson(anim);
     }
     _loaded = true;
   }

@@ -213,6 +213,36 @@ void main() {
       expect(player.ammo, greaterThan(0), reason: 'automatic weapon did not reload/resume while the trigger was held');
     });
 
+    test('a shot hits a zombie already touching the player', () {
+      final sim = simulation();
+      final player = sim.state.players[1]!;
+      final zombie = sim.spawnZombie(
+        'normal',
+        player.pos + const Offset(20, 0),
+        1,
+        1,
+      )!;
+      player.gunId = 'pistol';
+      player.ammo = 12;
+      player.spare = 5;
+      player.reloadT = 0;
+      player.fireCd = 0;
+      final before = zombie.hp;
+
+      sim.setInput(
+        1,
+        const InputState(aim: Offset(1, 0), shoot: true, shootPressed: true),
+      );
+      sim.update(1 / 60);
+
+      expect(
+        zombie.hp,
+        lessThan(before),
+        reason: 'the shot ray started 30 px ahead, inside a zombie that is '
+            'already biting you, so melee-range shots missed',
+      );
+    });
+
     test('semi-auto fires once per fresh press, not once per frame while held', () {
       for (final gun in ['pistol', 'shotgun', 'awm']) {
         final sim = simulation();

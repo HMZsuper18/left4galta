@@ -1,0 +1,59 @@
+{
+  "frameSize": 192,
+  "columns": 6,
+  "states": {
+    "walk": {
+      "start": 0,
+      "frames": 4,
+      "fps": 8
+    },
+    "attack": {
+      "start": 4,
+      "frames": 3,
+      "fps": 10
+    },
+    "death": {
+      "start": 7,
+      "frames": 4,
+      "fps": 8
+    }
+  },
+  "deathHold": 3,
+  "archetypes": {
+    "zombie_normal": {
+      "walk": 4,
+      "attack": 3,
+      "death": 4
+    },
+    "zombie_runner": {
+      "walk": 4,
+      "attack": 3,
+      "death": 4
+    },
+    "zombie_armored": {
+      "walk": 4,
+      "attack": 3,
+      "death": 4
+    },
+    "zombie_brute": {
+      "walk": 4,
+      "attack": 3,
+      "death": 4
+    },
+    "zombie_spitter": {
+      "walk": 4,
+      "attack": 3,
+      "death": 4
+    },
+    "zombie_screamer": {
+      "walk": 4,
+      "attack": 3,
+      "death": 4
+    },
+    "zombie_boss": {
+      "walk": 4,
+      "attack": 3,
+      "death": 4
+    }
+  }
+}

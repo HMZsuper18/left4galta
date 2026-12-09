@@ -69,6 +69,7 @@ flutter:
   assets:
     - assets/data/
     - assets/sprites/characters/
+    - assets/sprites/zombies/anim/
     - assets/sprites/tiles/
     - assets/sprites/weapons/
     - assets/audio/
