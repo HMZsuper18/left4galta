@@ -19,6 +19,8 @@ class ArenaGame extends FlameGame {
   final Map<int, _PickupView> _pickups = {};
   late final _OverlayView _overlay;
   late final _HordeView _horde;
+  /// Drives the local walk and attack cycle; visuals only, never synced.
+  double animT = 0;
   ui.Image? _shadowImage;
   Sprite? _floor;
   Sprite? _wall;
@@ -199,8 +201,24 @@ class ArenaGame extends FlameGame {
   @override
   void update(double dt) {
     super.update(dt);
+    animT += dt;
     _syncEntities();
     _followLocal();
+  }
+
+  void _addCorpse(_ZombieView view) {
+    final radius = view.data.radius as double;
+    final thickness = (radius * 1.9).clamp(30.0, 88.0);
+    final side = (thickness / view.bodyFrac).clamp(44.0, 300.0);
+    world.add(
+      _CorpseView(
+        view.sprite,
+        view.position.clone(),
+        view.angle,
+        side,
+        radius,
+      ),
+    );
   }
 
   void _syncEntities({bool force = false}) {
@@ -253,7 +271,11 @@ class ArenaGame extends FlameGame {
     }
     for (final id in _zombies.keys.toList()) {
       if (!state.zombies.containsKey(id)) {
-        _zombies.remove(id)?.removeFromParent();
+        final view = _zombies.remove(id);
+        if (view != null) {
+          if (view.zombie.hp <= 0) _addCorpse(view);
+          view.removeFromParent();
+        }
       }
     }
     for (final pickup in state.pickups.values) {
@@ -527,13 +549,24 @@ class _HordeView extends Component {
       );
       final src = view.sprite.src;
       final batch = groups.putIfAbsent(view.sprite.image, _SpriteBatch.new);
+      // Walk cycle: a small roll and bob, phase offset per zombie so a pack
+      // does not move in lockstep. It reads as a shamble at 40-70 px.
+      final phase = game.animT * 9 + view.zombie.zid * 1.7;
+      final attacking = view.zombie.attackT > 0;
+      final attackP = attacking
+          ? (1 - view.zombie.attackT / ZombieState.attackAnim).clamp(0.0, 1.0)
+          : 0.0;
+      final lunge = math.sin(attackP * math.pi) * 10;
+      final wobble = attacking ? 0.0 : math.sin(phase) * .06;
+      final bob = attacking ? 0.0 : math.sin(phase * 2) * 2.2;
+      final step = attacking ? 1.0 : 1 + math.sin(phase * 2) * .02;
       final transform = ui.RSTransform.fromComponents(
-        rotation: view.angle,
-        scale: side / src.width,
+        rotation: view.angle + wobble,
+        scale: side / src.width * step * (1 + lunge * .006),
         anchorX: src.width / 2,
         anchorY: src.height / 2,
-        translateX: view.position.x,
-        translateY: view.position.y,
+        translateX: view.position.x + math.cos(view.angle) * lunge,
+        translateY: view.position.y + math.sin(view.angle) * lunge + bob,
       );
       batch.transforms.add(transform);
       batch.rects.add(src);
@@ -580,6 +613,58 @@ class _HordeView extends Component {
         );
       }
     }
+  }
+}
+
+/// A short death animation: the body keels over, shrinks and fades, leaving a
+/// dark pool. Purely visual, so it works from a host or a guest snapshot.
+class _CorpseView extends PositionComponent {
+  _CorpseView(this.sprite, Vector2 pos, this.startAngle, this.side, this.radius)
+    : super(position: pos, priority: 9);
+
+  static const double duration = .6;
+  final Sprite sprite;
+  final double startAngle;
+  final double side;
+  final double radius;
+  double t = 0;
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    t += dt;
+    if (t >= duration) removeFromParent();
+  }
+
+  @override
+  void render(ui.Canvas canvas) {
+    final p = (t / duration).clamp(0.0, 1.0);
+    final ease = Curves.easeOut.transform(p);
+    final alpha = 1 - p;
+    if (alpha <= 0) return;
+    canvas.save();
+    canvas.rotate(startAngle + ease * math.pi / 2);
+    canvas.saveLayer(
+      Rect.fromCircle(center: Offset.zero, radius: side),
+      ui.Paint()..color = Color.fromARGB((alpha * 255).round(), 255, 255, 255),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(0, radius * .55),
+        width: radius * 2.1,
+        height: radius * 1.1,
+      ),
+      ui.Paint()..color = const Color(0x55000000),
+    );
+    final w = side * (1 - .18 * ease);
+    canvas.drawImageRect(
+      sprite.image,
+      sprite.src,
+      Rect.fromCenter(center: Offset.zero, width: w, height: w),
+      ui.Paint()..filterQuality = ui.FilterQuality.none,
+    );
+    canvas.restore();
+    canvas.restore();
   }
 }
 

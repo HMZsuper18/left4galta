@@ -202,6 +202,7 @@ class ZombieState {
     this.grabbedPawn = -1,
     this.slow = 1,
     this.abilityT = 0,
+    this.attackT = 0,
   });
 
   final int zid;
@@ -221,6 +222,10 @@ class ZombieState {
   /// Local-only hit flash timer. Visual feedback, never sent in a snapshot.
   double hitT = 0;
 
+  /// Attack lunge timer, so every client can play the bite/claw motion.
+  static const double attackAnim = .3;
+  double attackT;
+
   Map<String, dynamic> toSnapshot() => {
         'id': zid,
         'k': dataId,
@@ -229,6 +234,7 @@ class ZombieState {
         'r': _r(rotation),
         'hp': _r(hp),
         'mhp': _r(maxHp),
+        if (attackT > 0) 'at': _r(attackT),
       };
 
   static ZombieState fromSnapshot(Map<String, dynamic> json) => ZombieState(
@@ -240,6 +246,7 @@ class ZombieState {
         tier: 1,
         wave: 1,
         rotation: (json['r'] as num?)?.toDouble() ?? 0,
+        attackT: (json['at'] as num?)?.toDouble() ?? 0,
       );
 
   static double _r(double v) => v.isFinite ? (v * 100).round() / 100 : 0;

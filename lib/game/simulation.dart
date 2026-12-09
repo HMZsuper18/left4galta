@@ -802,6 +802,7 @@ class GameSimulation {
       if (data == null) continue;
       z.cooldown -= dt;
       z.abilityT -= dt;
+      if (z.attackT > 0) z.attackT -= dt;
       if (z.hitT > 0) z.hitT -= dt;
       if (z.grabbedPawn >= 0) {
         final pawn = state.players[z.grabbedPawn];
@@ -821,12 +822,14 @@ class GameSimulation {
       final behavior = data.behavior;
       if (behavior == 'spitter' && dist > 160 && dist < 560 && z.abilityT <= 0) {
         z.abilityT = 2.6;
+        z.attackT = ZombieState.attackAnim;
         _damagePlayer(target, data.baseDamage, -1, -1, false, z.pos, 'spitter');
         _addEffect(z.pos, target.pos, const Color(0xFFB6E34A), .18);
         continue;
       }
       if (behavior == 'screamer' && z.abilityT <= 0) {
         z.abilityT = 8;
+        z.attackT = ZombieState.attackAnim;
         final budget = (maxHorde - state.zombies.length).clamp(0, 3);
         for (var i = 0; i < budget; i++) {
           final p = z.pos + Offset(_rng.nextDouble() * 160 - 80, _rng.nextDouble() * 160 - 80);
@@ -835,6 +838,7 @@ class GameSimulation {
       }
       if (behavior == 'reviver' && z.abilityT <= 0) {
         z.abilityT = 7;
+        z.attackT = ZombieState.attackAnim;
         for (final other in state.zombies.values) {
           if (other.zid == z.zid) continue;
           if ((other.pos - z.pos).distance < 220) other.hp = min(other.maxHp, other.hp + 18);
@@ -842,6 +846,7 @@ class GameSimulation {
       }
       if (behavior == 'titan' && dist < 150 && z.abilityT <= 0) {
         z.abilityT = 4;
+        z.attackT = ZombieState.attackAnim;
         for (final p in state.players.values) {
           if ((p.pos - z.pos).distance < 170) {
             _damagePlayer(p, 26, -1, -1, true, z.pos, 'titan');
@@ -851,6 +856,7 @@ class GameSimulation {
       }
       if (behavior == 'charger' && dist < 380 && z.abilityT <= 0) {
         z.abilityT = 3.2;
+        z.attackT = ZombieState.attackAnim;
         final dir = toTarget / max(1, dist);
         z.pos = _moveWithWalls(z.pos, dir * min(dist - 30, 220), data.radius);
         _damagePlayer(target, data.baseDamage * .8, -1, -1, false, z.pos, 'charger');
@@ -859,6 +865,7 @@ class GameSimulation {
       }
       if (behavior == 'leaper' && dist < 300 && z.abilityT <= 0) {
         z.abilityT = 2.8;
+        z.attackT = ZombieState.attackAnim;
         final dir = toTarget / max(1, dist);
         z.pos = _moveWithWalls(z.pos, dir * min(dist - 20, 180), data.radius);
         continue;
@@ -868,6 +875,7 @@ class GameSimulation {
         z.pos = _chaseStep(z, targetPos, step, data.radius);
       } else if (z.cooldown <= 0) {
         z.cooldown = data.attackCooldown;
+        z.attackT = ZombieState.attackAnim;
         if (defend) {
           _damageGenerator(data.baseDamage * (1 + .12 * (z.tier - 1) + .05 * (z.wave - 1)));
         } else if (behavior == 'hugger' && target.huggedBy < 0) {
