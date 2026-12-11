@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024">
+  <title>Left 4 Galta sprite</title>
+  <g id="barrel">
+    <title>الماسورة</title>
+    <rect x="808" y="464" width="160" height="56" rx="16" fill="#46505c"/><rect x="822" y="478" width="132" height="28" rx="2" fill="none" stroke="#0b0f13" stroke-width="28"/><rect x="872" y="416" width="40" height="64" rx="12" fill="#46505c"/><rect x="882" y="426" width="20" height="44" rx="2" fill="none" stroke="#0b0f13" stroke-width="20"/>
+  </g>
+</svg>

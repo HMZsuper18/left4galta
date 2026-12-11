@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024">
+  <title>Left 4 Galta sprite</title>
+  <g id="grip">
+    <title>المقبض</title>
+    <rect x="376" y="592" width="104" height="200" rx="24" fill="#242931"/><rect x="388" y="604" width="80" height="176" rx="12" fill="none" stroke="#0b0f13" stroke-width="24"/><rect x="544" y="592" width="80" height="136" rx="20" fill="#363e30"/><rect x="554" y="602" width="60" height="116" rx="10" fill="none" stroke="#0b0f13" stroke-width="20"/>
+  </g>
+</svg>

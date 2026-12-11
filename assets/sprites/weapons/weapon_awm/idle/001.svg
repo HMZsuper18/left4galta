@@ -1,8 +1,28 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024">
   <title>Left 4 Galta sprite</title>
-  <g id="weapon">
-    <title>السلاح</title>
-    <rect x="56" y="472" width="304" height="160" rx="32" fill="#3a4a3e"/><rect x="72" y="488" width="272" height="128" rx="16" fill="none" stroke="#0b0f13" stroke-width="32"/><polygon points="232,472 336,632 288,760 200,728" fill="#303e34" stroke="none"/><polyline points="232,472 336,632 288,760 200,728 232,472" fill="none" stroke="#0d0b0a" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/><rect x="328" y="448" width="408" height="160" rx="28" fill="#405044"/><rect x="344" y="464" width="376" height="128" rx="12" fill="none" stroke="#0b0f13" stroke-width="32"/><rect x="720" y="488" width="264" height="64" rx="16" fill="#46505c"/><rect x="734" y="502" width="236" height="36" rx="2" fill="none" stroke="#0b0f13" stroke-width="28"/><rect x="376" y="304" width="320" height="120" rx="48" fill="#2c323a"/><rect x="392" y="320" width="288" height="88" rx="32" fill="none" stroke="#0b0f13" stroke-width="32"/><rect x="488" y="416" width="88" height="56" rx="12" fill="#46505c"/><rect x="496" y="424" width="72" height="40" rx="4" fill="none" stroke="#0b0f13" stroke-width="16"/><rect x="408" y="320" width="256" height="48" rx="20" fill="#acb8c4"/><rect x="360" y="336" width="56" height="104" rx="16" fill="#46505c"/><rect x="370" y="346" width="36" height="84" rx="6" fill="none" stroke="#0b0f13" stroke-width="20"/><rect x="664" y="328" width="72" height="104" rx="16" fill="#46505c"/><rect x="674" y="338" width="52" height="84" rx="6" fill="none" stroke="#0b0f13" stroke-width="20"/><rect x="488" y="592" width="88" height="72" rx="16" fill="#46505c"/><rect x="498" y="602" width="68" height="52" rx="6" fill="none" stroke="#0b0f13" stroke-width="20"/><polygon points="576,624 672,672 656,712 568,680" fill="#242931" stroke="none"/><polyline points="576,624 672,672 656,712 568,680 576,624" fill="none" stroke="#0d0b0a" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="576" width="88" height="56" rx="12" fill="#242931"/><rect x="242" y="586" width="68" height="36" rx="2" fill="none" stroke="#0b0f13" stroke-width="20"/>
+  <g id="stock">
+    <title>الكتف</title>
+    <rect x="56" y="472" width="304" height="160" rx="32" fill="#3a4a3e"/><rect x="72" y="488" width="272" height="128" rx="16" fill="none" stroke="#0b0f13" stroke-width="32"/><polygon points="232,472 336,632 288,760 200,728" fill="#303e34" stroke="none"/><polyline points="232,472 336,632 288,760 200,728 232,472" fill="none" stroke="#0d0b0a" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g id="body">
+    <title>الجسم</title>
+    <rect x="328" y="448" width="408" height="160" rx="28" fill="#405044"/><rect x="344" y="464" width="376" height="128" rx="12" fill="none" stroke="#0b0f13" stroke-width="32"/>
+  </g>
+  <g id="barrel">
+    <title>الماسورة</title>
+    <rect x="720" y="488" width="264" height="64" rx="16" fill="#46505c"/><rect x="734" y="502" width="236" height="36" rx="2" fill="none" stroke="#0b0f13" stroke-width="28"/>
+  </g>
+  <g id="sight">
+    <title>التصويب</title>
+    <rect x="376" y="304" width="320" height="120" rx="48" fill="#2c323a"/><rect x="392" y="320" width="288" height="88" rx="32" fill="none" stroke="#0b0f13" stroke-width="32"/><rect x="488" y="416" width="88" height="56" rx="12" fill="#46505c"/><rect x="496" y="424" width="72" height="40" rx="4" fill="none" stroke="#0b0f13" stroke-width="16"/><rect x="408" y="320" width="256" height="48" rx="20" fill="#acb8c4"/><rect x="360" y="336" width="56" height="104" rx="16" fill="#46505c"/><rect x="370" y="346" width="36" height="84" rx="6" fill="none" stroke="#0b0f13" stroke-width="20"/><rect x="664" y="328" width="72" height="104" rx="16" fill="#46505c"/><rect x="674" y="338" width="52" height="84" rx="6" fill="none" stroke="#0b0f13" stroke-width="20"/>
+  </g>
+  <g id="magazine">
+    <title>المخزن</title>
+    <rect x="488" y="592" width="88" height="72" rx="16" fill="#46505c"/><rect x="498" y="602" width="68" height="52" rx="6" fill="none" stroke="#0b0f13" stroke-width="20"/>
+  </g>
+  <g id="grip">
+    <title>المقبض</title>
+    <polygon points="576,624 672,672 656,712 568,680" fill="#242931" stroke="none"/><polyline points="576,624 672,672 656,712 568,680 576,624" fill="none" stroke="#0d0b0a" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/><rect x="232" y="576" width="88" height="56" rx="12" fill="#242931"/><rect x="242" y="586" width="68" height="36" rx="2" fill="none" stroke="#0b0f13" stroke-width="20"/>
   </g>
 </svg>

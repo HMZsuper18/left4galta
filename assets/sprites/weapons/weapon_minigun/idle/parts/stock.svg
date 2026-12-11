@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024">
+  <title>Left 4 Galta sprite</title>
+  <g id="stock">
+    <title>الكتف</title>
+    <rect x="176" y="352" width="328" height="320" rx="72" fill="#4a5460"/><rect x="194" y="370" width="292" height="284" rx="54" fill="none" stroke="#0b0f13" stroke-width="36"/><ellipse cx="360" cy="512" rx="120" ry="120" fill="#626e7c"/><ellipse cx="360" cy="512" rx="106" ry="106" fill="none" stroke="#0b0f13" stroke-width="28"/><ellipse cx="360" cy="512" rx="44" ry="44" fill="#30363e"/><ellipse cx="360" cy="512" rx="36" ry="36" fill="none" stroke="#0b0f13" stroke-width="16"/>
+  </g>
+</svg>

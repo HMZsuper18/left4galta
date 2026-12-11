@@ -8,7 +8,11 @@
   "facing": "+X",
   "source": "tools/gen_galta_arcade.py",
   "layers": [
-    "weapon"
+    "stock",
+    "grip",
+    "barrel",
+    "body",
+    "details"
   ],
   "frames": {
     "idle": {

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024">
+  <title>Left 4 Galta sprite</title>
+  <g id="magazine">
+    <title>المخزن</title>
+    <rect x="480" y="576" width="152" height="232" rx="20" fill="#363c46"/><rect x="496" y="592" width="120" height="200" rx="4" fill="none" stroke="#0b0f13" stroke-width="32"/><polyline points="520,624 520,768" fill="none" stroke="#768292" stroke-width="20" stroke-linejoin="miter" stroke-linecap="butt"/>
+  </g>
+</svg>

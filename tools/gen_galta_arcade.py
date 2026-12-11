@@ -536,114 +536,157 @@ def finish_weapon(img, path, name):
 
 
 def weapon_pistol(d):
+    mark('body')
     rrect(d, 54, 104, 198, 140, 8, (72, 80, 90, 255), ink=INK_COOL, w=8)
     rrect(d, 64, 96, 184, 112, 5, METAL_H, ink=INK_COOL, w=6)
+    mark('barrel')
     rrect(d, 190, 110, 224, 134, 4, METAL_D, ink=INK_COOL, w=7)
+    mark('grip')
     poly(d, [(84, 136), (148, 136), (136, 204), (84, 204)], GRIP, w=8)
     d.line(_pts([(94, 150), (92, 192)]), fill=(90, 100, 112, 255), width=_p(6))
     d.arc((_p(102), _p(132), _p(148), _p(170)), 10, 160, fill=INK_COOL, width=_p(6))
+    mark('sight')
     rrect(d, 76, 104, 94, 140, 4, (52, 58, 68, 255), ink=INK_COOL, w=5)
     rrect(d, 196, 100, 204, 110, 2, METAL_H, ink=INK_COOL, w=4)
 
 
 def weapon_ak47(d):
+    mark('stock')
     rrect(d, 16, 112, 76, 148, 8, WOOD, ink=INK_COOL, w=8)
+    mark('body')
     rrect(d, 64, 104, 172, 146, 7, (62, 70, 80, 255), ink=INK_COOL, w=8)
     rrect(d, 94, 100, 144, 112, 4, METAL_H, ink=INK_COOL, w=5)
     rrect(d, 154, 106, 208, 142, 6, WOOD, ink=INK_COOL, w=8)
+    mark('barrel')
     rrect(d, 202, 116, 242, 130, 4, METAL_D, ink=INK_COOL, w=7)
     rrect(d, 218, 104, 228, 120, 3, METAL_D, ink=INK_COOL, w=5)
+    mark('magazine')
     poly(d, [(110, 144), (154, 144), (148, 200), (118, 208)],
          (54, 60, 70, 255), w=8)
     d.line(_pts([(124, 156), (122, 192)]), fill=(118, 130, 146, 255), width=_p(5))
+    mark('grip')
     poly(d, [(72, 144), (102, 144), (92, 184), (64, 178)], GRIP, w=7)
     d.arc((_p(98), _p(158), _p(132), _p(190)), 10, 160, fill=INK_COOL, width=_p(5))
+    mark('sight')
     rrect(d, 58, 100, 72, 110, 2, METAL_D, ink=INK_COOL, w=4)
 
 
 def weapon_awm(d):
+    mark('stock')
     rrect(d, 14, 118, 90, 158, 8, (58, 74, 62, 255), ink=INK_COOL, w=8)
     poly(d, [(58, 118), (84, 158), (72, 190), (50, 182)], (48, 62, 52, 255), w=7)
+    mark('body')
     rrect(d, 82, 112, 184, 152, 7, (64, 80, 68, 255), ink=INK_COOL, w=8)
+    mark('barrel')
     rrect(d, 180, 122, 246, 138, 4, METAL_D, ink=INK_COOL, w=7)
+    mark('sight')
     rrect(d, 94, 76, 174, 106, 12, (44, 50, 58, 255), ink=INK_COOL, w=8)
     rrect(d, 122, 104, 144, 118, 3, METAL_D, ink=INK_COOL, w=4)
     rrect(d, 102, 80, 166, 92, 5, METAL_H, ink=None)
     rrect(d, 90, 84, 104, 110, 4, METAL_D, ink=INK_COOL, w=5)
     rrect(d, 166, 82, 184, 108, 4, METAL_D, ink=INK_COOL, w=5)
+    mark('magazine')
     rrect(d, 122, 148, 144, 166, 4, METAL_D, ink=INK_COOL, w=5)
+    mark('grip')
     poly(d, [(144, 156), (168, 168), (164, 178), (142, 170)], GRIP, w=5)
     rrect(d, 58, 144, 80, 158, 3, GRIP, ink=INK_COOL, w=5)
 
 
 def weapon_minigun(d):
+    mark('body')
     rrect(d, 112, 100, 244, 156, 12, METAL, ink=INK_COOL, w=9)
+    mark('barrel')
     for i in range(4):
         y = 106 + i * 12
         d.rectangle((_p(110), _p(y), _p(238), _p(y + 6)), fill=(44, 50, 58, 255))
         d.rectangle((_p(110), _p(y), _p(238), _p(y + 2)), fill=METAL_H)
     rrect(d, 230, 96, 246, 160, 7, (58, 66, 76, 255), ink=INK_COOL, w=7)
+    mark('stock')
     rrect(d, 44, 88, 126, 168, 18, (74, 84, 96, 255), ink=INK_COOL, w=9)
     ell(d, 90, 128, 30, 30, (98, 110, 124, 255), ink=INK_COOL, w=7)
     ell(d, 90, 128, 11, 11, (48, 54, 62, 255), ink=INK_COOL, w=4)
+    mark('grip')
     rrect(d, 38, 150, 74, 178, 6, GRIP, ink=INK_COOL, w=6)
     rrect(d, 82, 162, 118, 182, 5, (52, 58, 68, 255), ink=INK_COOL, w=5)
+    mark('sight')
     rrect(d, 150, 84, 198, 100, 5, (52, 58, 68, 255), ink=INK_COOL, w=5)
 
 
 def weapon_mp40(d):
+    mark('body')
     rrect(d, 68, 112, 188, 148, 14, (72, 80, 90, 255), ink=INK_COOL, w=8)
     rrect(d, 116, 104, 172, 118, 5, METAL_H, ink=INK_COOL, w=5)
+    mark('barrel')
     rrect(d, 184, 122, 224, 138, 4, METAL_D, ink=INK_COOL, w=7)
+    mark('magazine')
     rrect(d, 120, 144, 158, 202, 5, (54, 60, 70, 255), ink=INK_COOL, w=8)
     d.line(_pts([(130, 156), (130, 192)]), fill=(118, 130, 146, 255), width=_p(5))
+    mark('grip')
     poly(d, [(76, 144), (110, 144), (102, 180), (70, 174)], GRIP, w=7)
+    mark('stock')
     d.line(_pts([(72, 118), (26, 132), (28, 156), (68, 144)]), fill=(50, 56, 66, 255),
            width=_p(8), joint='curve')
     d.line(_pts([(72, 118), (26, 132), (28, 156), (68, 144)]), fill=(96, 106, 120, 255),
            width=_p(3), joint='curve')
+    mark('sight')
     rrect(d, 140, 100, 154, 112, 3, METAL_D, ink=INK_COOL, w=4)
 
 
 def weapon_mp5(d):
+    mark('body')
     rrect(d, 60, 110, 174, 146, 12, (76, 84, 94, 255), ink=INK_COOL, w=8)
     rrect(d, 168, 118, 206, 138, 5, (58, 66, 76, 255), ink=INK_COOL, w=7)
+    mark('barrel')
     rrect(d, 198, 122, 224, 134, 3, METAL_D, ink=INK_COOL, w=6)
+    mark('magazine')
     poly(d, [(110, 142), (148, 142), (156, 188), (124, 196)],
          (54, 60, 70, 255), w=8)
     d.line(_pts([(122, 154), (128, 182)]), fill=(118, 130, 146, 255), width=_p(5))
+    mark('grip')
     poly(d, [(72, 142), (104, 142), (96, 178), (66, 172)], GRIP, w=7)
+    mark('stock')
     rrect(d, 28, 110, 68, 122, 4, (52, 58, 68, 255), ink=INK_COOL, w=6)
     rrect(d, 28, 130, 68, 142, 4, (52, 58, 68, 255), ink=INK_COOL, w=6)
+    mark('sight')
     rrect(d, 136, 100, 156, 112, 3, (52, 58, 68, 255), ink=INK_COOL, w=4)
 
 
 def weapon_rpg7(d):
+    mark('body')
     rrect(d, 34, 106, 212, 154, 26, (94, 106, 80, 255), ink=INK_COOL, w=9)
     rrect(d, 44, 114, 196, 130, 9, (122, 136, 102, 255), ink=None)
     poly(d, [(208, 92), (246, 128), (208, 166)], (158, 68, 56, 255), w=8)
     poly(d, [(212, 116), (234, 128), (212, 142)], (198, 98, 78, 255), w=4)
     rrect(d, 202, 100, 220, 160, 8, (66, 74, 58, 255), ink=INK_COOL, w=7)
+    mark('stock')
     poly(d, [(40, 96), (18, 130), (40, 164)], (66, 74, 58, 255), w=8)
+    mark('grip')
     rrect(d, 94, 148, 120, 198, 6, GRIP, ink=INK_COOL, w=6)
     rrect(d, 136, 148, 156, 182, 5, (54, 62, 48, 255), ink=INK_COOL, w=5)
+    mark('sight')
     rrect(d, 168, 88, 194, 108, 5, (48, 54, 62, 255), ink=INK_COOL, w=5)
+    mark('details')
     for i in range(3):
         d.line(_pts([(68 + i * 34, 110), (68 + i * 34, 150)]), fill=(60, 68, 52, 255),
                width=_p(5))
 
 
 def weapon_shotgun(d):
+    mark('stock')
     rrect(d, 20, 110, 94, 154, 8, WOOD, ink=INK_COOL, w=8)
+    mark('grip')
     poly(d, [(68, 110), (94, 154), (84, 182), (58, 172)], (52, 58, 68, 255), w=7)
+    mark('barrel')
     rrect(d, 90, 108, 194, 128, 12, METAL, ink=INK_COOL, w=8)
     rrect(d, 90, 132, 194, 152, 12, METAL_D, ink=INK_COOL, w=8)
     rrect(d, 188, 112, 244, 126, 4, (52, 58, 68, 255), ink=INK_COOL, w=7)
     rrect(d, 188, 134, 244, 148, 4, (52, 58, 68, 255), ink=INK_COOL, w=7)
+    mark('body')
     rrect(d, 126, 102, 176, 158, 10, (126, 90, 54, 255), ink=INK_COOL, w=8)
     for i in range(3):
         d.line(_pts([(134 + i * 14, 110), (134 + i * 14, 150)]), fill=(90, 62, 36, 255),
                width=_p(5))
+    mark('details')
     rrect(d, 146, 156, 166, 166, 3, (52, 58, 68, 255), ink=INK_COOL, w=4)
     d.arc((_p(98), _p(148), _p(138), _p(178)), 200, 350, fill=INK_COOL, width=_p(5))
 
@@ -657,7 +700,7 @@ WEAPONS = {
 
 def make_weapon(name):
     img, d = weapon_base()
-    mark('weapon')
+    mark('body')
     WEAPONS[name](d)
     return finish_weapon(img, os.path.join(WEAPON_OUT, f'weapon_{name}.png'), name)
 

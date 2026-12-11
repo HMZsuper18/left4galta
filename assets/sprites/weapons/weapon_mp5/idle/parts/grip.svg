@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024">
+  <title>Left 4 Galta sprite</title>
+  <g id="grip">
+    <title>المقبض</title>
+    <polygon points="288,568 416,568 384,712 264,688" fill="#242931" stroke="none"/><polyline points="288,568 416,568 384,712 264,688 288,568" fill="none" stroke="#0d0b0a" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

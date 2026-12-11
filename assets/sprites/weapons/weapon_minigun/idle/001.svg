@@ -1,8 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024">
   <title>Left 4 Galta sprite</title>
-  <g id="weapon">
-    <title>السلاح</title>
-    <rect x="448" y="400" width="528" height="224" rx="48" fill="#6e7a86"/><rect x="466" y="418" width="492" height="188" rx="30" fill="none" stroke="#0b0f13" stroke-width="36"/><rect x="440" y="424" width="512" height="24" fill="#2c323a"/><rect x="440" y="424" width="512" height="8" fill="#acb8c4"/><rect x="440" y="472" width="512" height="24" fill="#2c323a"/><rect x="440" y="472" width="512" height="8" fill="#acb8c4"/><rect x="440" y="520" width="512" height="24" fill="#2c323a"/><rect x="440" y="520" width="512" height="8" fill="#acb8c4"/><rect x="440" y="568" width="512" height="24" fill="#2c323a"/><rect x="440" y="568" width="512" height="8" fill="#acb8c4"/><rect x="920" y="384" width="64" height="256" rx="28" fill="#3a424c"/><rect x="934" y="398" width="36" height="228" rx="14" fill="none" stroke="#0b0f13" stroke-width="28"/><rect x="176" y="352" width="328" height="320" rx="72" fill="#4a5460"/><rect x="194" y="370" width="292" height="284" rx="54" fill="none" stroke="#0b0f13" stroke-width="36"/><ellipse cx="360" cy="512" rx="120" ry="120" fill="#626e7c"/><ellipse cx="360" cy="512" rx="106" ry="106" fill="none" stroke="#0b0f13" stroke-width="28"/><ellipse cx="360" cy="512" rx="44" ry="44" fill="#30363e"/><ellipse cx="360" cy="512" rx="36" ry="36" fill="none" stroke="#0b0f13" stroke-width="16"/><rect x="152" y="600" width="144" height="112" rx="24" fill="#242931"/><rect x="164" y="612" width="120" height="88" rx="12" fill="none" stroke="#0b0f13" stroke-width="24"/><rect x="328" y="648" width="144" height="80" rx="20" fill="#343a44"/><rect x="338" y="658" width="124" height="60" rx="10" fill="none" stroke="#0b0f13" stroke-width="20"/><rect x="600" y="336" width="192" height="64" rx="20" fill="#343a44"/><rect x="610" y="346" width="172" height="44" rx="10" fill="none" stroke="#0b0f13" stroke-width="20"/>
+  <g id="body">
+    <title>الجسم</title>
+    <rect x="448" y="400" width="528" height="224" rx="48" fill="#6e7a86"/><rect x="466" y="418" width="492" height="188" rx="30" fill="none" stroke="#0b0f13" stroke-width="36"/>
+  </g>
+  <g id="barrel">
+    <title>الماسورة</title>
+    <rect x="440" y="424" width="512" height="24" fill="#2c323a"/><rect x="440" y="424" width="512" height="8" fill="#acb8c4"/><rect x="440" y="472" width="512" height="24" fill="#2c323a"/><rect x="440" y="472" width="512" height="8" fill="#acb8c4"/><rect x="440" y="520" width="512" height="24" fill="#2c323a"/><rect x="440" y="520" width="512" height="8" fill="#acb8c4"/><rect x="440" y="568" width="512" height="24" fill="#2c323a"/><rect x="440" y="568" width="512" height="8" fill="#acb8c4"/><rect x="920" y="384" width="64" height="256" rx="28" fill="#3a424c"/><rect x="934" y="398" width="36" height="228" rx="14" fill="none" stroke="#0b0f13" stroke-width="28"/>
+  </g>
+  <g id="stock">
+    <title>الكتف</title>
+    <rect x="176" y="352" width="328" height="320" rx="72" fill="#4a5460"/><rect x="194" y="370" width="292" height="284" rx="54" fill="none" stroke="#0b0f13" stroke-width="36"/><ellipse cx="360" cy="512" rx="120" ry="120" fill="#626e7c"/><ellipse cx="360" cy="512" rx="106" ry="106" fill="none" stroke="#0b0f13" stroke-width="28"/><ellipse cx="360" cy="512" rx="44" ry="44" fill="#30363e"/><ellipse cx="360" cy="512" rx="36" ry="36" fill="none" stroke="#0b0f13" stroke-width="16"/>
+  </g>
+  <g id="grip">
+    <title>المقبض</title>
+    <rect x="152" y="600" width="144" height="112" rx="24" fill="#242931"/><rect x="164" y="612" width="120" height="88" rx="12" fill="none" stroke="#0b0f13" stroke-width="24"/><rect x="328" y="648" width="144" height="80" rx="20" fill="#343a44"/><rect x="338" y="658" width="124" height="60" rx="10" fill="none" stroke="#0b0f13" stroke-width="20"/>
+  </g>
+  <g id="sight">
+    <title>التصويب</title>
+    <rect x="600" y="336" width="192" height="64" rx="20" fill="#343a44"/><rect x="610" y="346" width="172" height="44" rx="10" fill="none" stroke="#0b0f13" stroke-width="20"/>
   </g>
 </svg>

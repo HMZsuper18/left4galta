@@ -1,8 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024">
   <title>Left 4 Galta sprite</title>
-  <g id="weapon">
-    <title>السلاح</title>
-    <rect x="80" y="440" width="296" height="176" rx="32" fill="#ac6e3c"/><rect x="96" y="456" width="264" height="144" rx="16" fill="none" stroke="#0b0f13" stroke-width="32"/><polygon points="272,440 376,616 336,728 232,688" fill="#343a44" stroke="none"/><polyline points="272,440 376,616 336,728 232,688 272,440" fill="none" stroke="#0d0b0a" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/><rect x="360" y="432" width="416" height="80" rx="48" fill="#6e7a86"/><rect x="376" y="448" width="384" height="48" rx="32" fill="none" stroke="#0b0f13" stroke-width="32"/><rect x="360" y="528" width="416" height="80" rx="48" fill="#46505c"/><rect x="376" y="544" width="384" height="48" rx="32" fill="none" stroke="#0b0f13" stroke-width="32"/><rect x="752" y="448" width="224" height="56" rx="16" fill="#343a44"/><rect x="766" y="462" width="196" height="28" rx="2" fill="none" stroke="#0b0f13" stroke-width="28"/><rect x="752" y="536" width="224" height="56" rx="16" fill="#343a44"/><rect x="766" y="550" width="196" height="28" rx="2" fill="none" stroke="#0b0f13" stroke-width="28"/><rect x="504" y="408" width="200" height="224" rx="40" fill="#7e5a36"/><rect x="520" y="424" width="168" height="192" rx="24" fill="none" stroke="#0b0f13" stroke-width="32"/><polyline points="536,440 536,600" fill="none" stroke="#5a3e24" stroke-width="20" stroke-linejoin="miter" stroke-linecap="butt"/><polyline points="592,440 592,600" fill="none" stroke="#5a3e24" stroke-width="20" stroke-linejoin="miter" stroke-linecap="butt"/><polyline points="648,440 648,600" fill="none" stroke="#5a3e24" stroke-width="20" stroke-linejoin="miter" stroke-linecap="butt"/><rect x="584" y="624" width="80" height="40" rx="12" fill="#343a44"/><rect x="592" y="632" width="64" height="24" rx="4" fill="none" stroke="#0b0f13" stroke-width="16"/><path d="M 396.82 631.48 A 80 60 0 0 1 550.78 641.58" fill="none" stroke="#0b0f13" stroke-width="20" stroke-linecap="round"/>
+  <g id="stock">
+    <title>الكتف</title>
+    <rect x="80" y="440" width="296" height="176" rx="32" fill="#ac6e3c"/><rect x="96" y="456" width="264" height="144" rx="16" fill="none" stroke="#0b0f13" stroke-width="32"/>
+  </g>
+  <g id="grip">
+    <title>المقبض</title>
+    <polygon points="272,440 376,616 336,728 232,688" fill="#343a44" stroke="none"/><polyline points="272,440 376,616 336,728 232,688 272,440" fill="none" stroke="#0d0b0a" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  <g id="barrel">
+    <title>الماسورة</title>
+    <rect x="360" y="432" width="416" height="80" rx="48" fill="#6e7a86"/><rect x="376" y="448" width="384" height="48" rx="32" fill="none" stroke="#0b0f13" stroke-width="32"/><rect x="360" y="528" width="416" height="80" rx="48" fill="#46505c"/><rect x="376" y="544" width="384" height="48" rx="32" fill="none" stroke="#0b0f13" stroke-width="32"/><rect x="752" y="448" width="224" height="56" rx="16" fill="#343a44"/><rect x="766" y="462" width="196" height="28" rx="2" fill="none" stroke="#0b0f13" stroke-width="28"/><rect x="752" y="536" width="224" height="56" rx="16" fill="#343a44"/><rect x="766" y="550" width="196" height="28" rx="2" fill="none" stroke="#0b0f13" stroke-width="28"/>
+  </g>
+  <g id="body">
+    <title>الجسم</title>
+    <rect x="504" y="408" width="200" height="224" rx="40" fill="#7e5a36"/><rect x="520" y="424" width="168" height="192" rx="24" fill="none" stroke="#0b0f13" stroke-width="32"/><polyline points="536,440 536,600" fill="none" stroke="#5a3e24" stroke-width="20" stroke-linejoin="miter" stroke-linecap="butt"/><polyline points="592,440 592,600" fill="none" stroke="#5a3e24" stroke-width="20" stroke-linejoin="miter" stroke-linecap="butt"/><polyline points="648,440 648,600" fill="none" stroke="#5a3e24" stroke-width="20" stroke-linejoin="miter" stroke-linecap="butt"/>
+  </g>
+  <g id="details">
+    <title>التفاصيل</title>
+    <rect x="584" y="624" width="80" height="40" rx="12" fill="#343a44"/><rect x="592" y="632" width="64" height="24" rx="4" fill="none" stroke="#0b0f13" stroke-width="16"/><path d="M 396.82 631.48 A 80 60 0 0 1 550.78 641.58" fill="none" stroke="#0b0f13" stroke-width="20" stroke-linecap="round"/>
   </g>
 </svg>

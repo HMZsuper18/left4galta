@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024">
+  <title>Left 4 Galta sprite</title>
+  <g id="stock">
+    <title>الكتف</title>
+    <rect x="56" y="472" width="304" height="160" rx="32" fill="#3a4a3e"/><rect x="72" y="488" width="272" height="128" rx="16" fill="none" stroke="#0b0f13" stroke-width="32"/><polygon points="232,472 336,632 288,760 200,728" fill="#303e34" stroke="none"/><polyline points="232,472 336,632 288,760 200,728 232,472" fill="none" stroke="#0d0b0a" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

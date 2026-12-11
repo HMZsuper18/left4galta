@@ -63,6 +63,11 @@ void main() {
     expect(death, contains('id="head"'));
     expect(death, contains('transform="rotate('),
         reason: 'death head rolls on its own layer');
+
+    final ak = File('$_root/weapons/weapon_ak47/idle/001.svg').readAsStringSync();
+    for (final layer in ['body', 'barrel', 'magazine', 'grip', 'stock', 'sight']) {
+      expect(ak, contains('id="$layer"'), reason: 'ak47 $layer');
+    }
   });
 
   test('every frame also has per-layer SVG parts', () {
