@@ -45,7 +45,7 @@ void main() {
     final columns = (json['columns'] as num).toInt();
     final rows = (11 + columns - 1) ~/ columns;
     for (final name in (json['archetypes'] as Map).keys) {
-      final size = _pngSize('assets/sprites/zombies/anim/$name.png');
+      final size = _pngSize('assets/sprites/runtime/zombies/anim/$name.png');
       expect(size.width, cell * columns, reason: '$name width');
       expect(size.height, cell * rows, reason: '$name height');
       expect(size.width, lessThanOrEqualTo(2048), reason: '$name too wide');

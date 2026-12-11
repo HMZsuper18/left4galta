@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 2048 2048">
+  <title>Left 4 Galta sprite</title>
+  <g id="head">
+    <title>الرأس</title>
+    <ellipse cx="1408" cy="1000" rx="216" ry="216" fill="#9abe50"/><ellipse cx="1468" cy="1060" rx="216" ry="216" fill="#6e9032"/><ellipse cx="1372" cy="964" rx="199" ry="199" fill="#9abe50"/><ellipse cx="1288" cy="880" rx="65" ry="65" fill="#9abe50"/><ellipse cx="1408" cy="1000" rx="192" ry="192" fill="none" stroke="#0d0b0a" stroke-width="48"/><polygon points="1472,880 1616,928 1608,1080 1464,1120" fill="#6e9032" stroke="none"/><polyline points="1472,880 1616,928 1608,1080 1464,1120 1472,880" fill="none" stroke="#0d0b0a" stroke-width="24" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="1548" cy="1032" rx="52" ry="56" fill="#30160e"/><ellipse cx="1548" cy="1032" rx="42" ry="46" fill="none" stroke="#0d0b0a" stroke-width="20"/><ellipse cx="1544" cy="1040" rx="24" ry="24" fill="#bae246"/><ellipse cx="1496" cy="904" rx="44" ry="44" fill="#e83830"/><ellipse cx="1496" cy="904" rx="36" ry="36" fill="none" stroke="#0d0b0a" stroke-width="16"/><ellipse cx="1484" cy="892" rx="12" ry="12" fill="#fff6da"/><ellipse cx="1496" cy="1096" rx="44" ry="44" fill="#e83830"/><ellipse cx="1496" cy="1096" rx="36" ry="36" fill="none" stroke="#0d0b0a" stroke-width="16"/><ellipse cx="1484" cy="1084" rx="12" ry="12" fill="#fff6da"/><polyline points="1376,832 1528,864" fill="none" stroke="#0d0b0a" stroke-width="24" stroke-linejoin="miter" stroke-linecap="butt"/>
+  </g>
+</svg>

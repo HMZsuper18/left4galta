@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 2048 2048">
+  <title>Left 4 Galta sprite</title>
+  <g id="body">
+    <title>الجسم</title>
+    <rect x="512" y="800" width="352" height="448" rx="96" fill="#7a4826"/><rect x="532" y="820" width="312" height="408" rx="76" fill="none" stroke="#0d0b0a" stroke-width="40"/><polyline points="592,896 592,1160" fill="none" stroke="#ffffff" stroke-opacity="0.086" stroke-width="32" stroke-linejoin="miter" stroke-linecap="butt"/><rect x="624" y="632" width="640" height="816" rx="184" fill="#b27040"/><rect x="650" y="658" width="588" height="764" rx="158" fill="none" stroke="#0d0b0a" stroke-width="52"/><path d="M 947.12 1376.15 A 238 338 0 0 1 947.12 703.85 Z" fill="none" stroke="#d69660" stroke-width="28"/>
+  </g>
+</svg>

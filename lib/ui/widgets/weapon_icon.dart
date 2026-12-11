@@ -44,7 +44,7 @@ class _WeaponIconState extends State<WeaponIcon> {
     var image = _cache[weapon.texture];
     if (image == null) {
       final data =
-          await rootBundle.load('assets/sprites/weapons/${weapon.texture}');
+          await rootBundle.load('assets/sprites/runtime/weapons/${weapon.texture}');
       final codec =
           await ui.instantiateImageCodec(data.buffer.asUint8List());
       image = (await codec.getNextFrame()).image;

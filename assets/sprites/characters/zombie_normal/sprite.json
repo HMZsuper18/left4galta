@@ -1,0 +1,27 @@
+{
+  "name": "zombie_normal",
+  "type": "characters",
+  "canvas": [
+    512,
+    512
+  ],
+  "facing": "+X",
+  "source": "tools/gen_galta_arcade.py",
+  "layers": [
+    "legs",
+    "body",
+    "arms",
+    "head",
+    "details"
+  ],
+  "frames": {
+    "idle": {
+      "count": 1,
+      "fps": 0,
+      "files": [
+        "001"
+      ]
+    }
+  },
+  "safe_radius": 219.5
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 2048 2048">
+  <title>Left 4 Galta sprite</title>
+  <g id="hands">
+    <title>اليدين</title>
+    <ellipse cx="1408" cy="1280" rx="84" ry="76" fill="#2a2f39"/><ellipse cx="1408" cy="1280" rx="72" ry="64" fill="none" stroke="#0d0b0a" stroke-width="24"/><ellipse cx="1388" cy="1256" rx="20" ry="20" fill="#ffffff" fill-opacity="0.275"/><ellipse cx="1616" cy="1248" rx="76" ry="68" fill="#2a2f39"/><ellipse cx="1616" cy="1248" rx="64" ry="56" fill="none" stroke="#0d0b0a" stroke-width="24"/>
+  </g>
+</svg>

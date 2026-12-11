@@ -31,7 +31,7 @@ The 16 ids in `assets/data/zombies.json` map onto the seven zombie files by shap
 
 ## Enemy animation atlases
 
-`assets/sprites/zombies/anim/` holds one 1152 x 384 RGBA atlas per archetype (same seven names as the still sprites), packed as a 6 x 2 grid of 192 px frames:
+`assets/sprites/runtime/zombies/anim/` holds one 1152 x 384 RGBA atlas per archetype (same seven names as the still sprites), packed as a 6 x 2 grid of 192 px frames:
 
 | Slot | State | Frames | Rate |
 | --- | --- | --- | --- |

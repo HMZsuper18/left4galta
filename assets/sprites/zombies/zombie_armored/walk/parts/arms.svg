@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 2048 2048">
+  <title>Left 4 Galta sprite</title>
+  <g transform="translate(2.00 2.00) scale(0.997623)">
+  <g id="arms">
+    <title>الأذرع</title>
+    <polyline points="1048,760 1320,808 1544,888" fill="none" stroke="#0d0b0a" stroke-width="192" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="1048" cy="760" rx="96" ry="96" fill="#0d0b0a"/><ellipse cx="1544" cy="888" rx="96" ry="96" fill="#0d0b0a"/><polyline points="1064,776 1336,824 1560,904" fill="none" stroke="#6e7e7a" stroke-width="136" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="1048" cy="760" rx="68" ry="68" fill="#6e7e7a"/><ellipse cx="1320" cy="808" rx="68" ry="68" fill="#6e7e7a"/><ellipse cx="1544" cy="888" rx="68" ry="68" fill="#6e7e7a"/><polyline points="1048,760 1320,808 1544,888" fill="none" stroke="#96a6a0" stroke-width="104" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="1048" cy="760" rx="52" ry="52" fill="#96a6a0"/><ellipse cx="1320" cy="808" rx="52" ry="52" fill="#96a6a0"/><ellipse cx="1544" cy="888" rx="52" ry="52" fill="#96a6a0"/><ellipse cx="1544" cy="888" rx="84" ry="84" fill="#96a6a0"/><ellipse cx="1544" cy="888" rx="70" ry="70" fill="none" stroke="#0d0b0a" stroke-width="28"/><polygon points="1592,804 1720,832 1592,860" fill="#e6d6b8" stroke="none"/><polyline points="1592,804 1720,832 1592,860 1592,804" fill="none" stroke="#0d0b0a" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/><polygon points="1592,860 1720,908 1592,916" fill="#e6d6b8" stroke="none"/><polyline points="1592,860 1720,908 1592,916 1592,860" fill="none" stroke="#0d0b0a" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/><polygon points="1592,916 1720,944 1592,972" fill="#e6d6b8" stroke="none"/><polyline points="1592,916 1720,944 1592,972 1592,916" fill="none" stroke="#0d0b0a" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  </g>
+</svg>

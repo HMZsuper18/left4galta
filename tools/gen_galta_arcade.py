@@ -15,6 +15,8 @@ import os
 
 from PIL import Image, ImageDraw
 
+from svg_scene import mark
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 CHAR_OUT = os.path.join(ROOT, 'assets', 'sprites', 'characters')
@@ -165,6 +167,7 @@ def dot(d, cx, cy, r, colour):
 # --------------------------------------------------------------- people ---
 def legs(d, key, pants, pants_d, spread=1.0, thick=1.0):
     """Hips sit behind the shoulders; boots trail at -X."""
+    mark('legs')
     y0 = 214 * spread
     y1 = 300 * spread
     limb(d, [(188, y0), (140, y0 - 26), (108, y0 - 34)], 46 * thick, pants, pants_d)
@@ -177,6 +180,7 @@ def legs(d, key, pants, pants_d, spread=1.0, thick=1.0):
 
 def head_survivor(d, m, style, female=False):
     """Top-down head: hat crown at the back, bill + two eyes at the front."""
+    mark('head')
     hx, hy, hr = 302, 214, 62
     cel(d, hx, hy, hr, hr, SKIN, SKIN_D, SKIN_H, w=13)
 
@@ -239,10 +243,12 @@ def survivor(path, key, style, female=False):
     d = ImageDraw.Draw(img)
 
     legs(d, key, m['legs'], m['legs_d'])
+    mark('hair')
     if style == 'ponytail':
         # tail sits behind the body: only the tip shows past the jacket
         limb(d, [(250, 280), (196, 318), (150, 356)], 38, m['hat'], m['hat_d'], ow=8)
         limb(d, [(238, 292), (190, 330), (156, 364)], 24, m['hat_d'], None, ow=6)
+    mark('body')
     rrect(d, 128, 200, 216, 312, 24, m['dark'], w=10)
     d.line(_pts([(148, 224), (148, 290)]), fill=(255, 255, 255, 22), width=_p(8))
 
@@ -267,9 +273,11 @@ def survivor(path, key, style, female=False):
     head_survivor(d, m, style, female)
 
     # forearms + hands under the weapon
+    mark('arms')
     limb(d, [(316, 344), (340, 318)], 30, m['main'], m['dark'])
     limb(d, [(370, 352), (396, 322)], 28, m['main'], m['dark'])
     rifle(d, 280, 306, key)
+    mark('hands')
     ell(d, 352, 320, 21, 19, (42, 47, 57, 255), w=6)
     dot(d, 347, 314, 5, (255, 255, 255, 70))
     ell(d, 404, 312, 19, 17, (42, 47, 57, 255), w=6)
@@ -281,6 +289,7 @@ def survivor(path, key, style, female=False):
 
 def rifle(d, x, y, key):
     """Assault rifle / SMG, muzzle to +X, seen from above."""
+    mark('weapon')
     small = key == 'woman'
     main = (58, 64, 74, 255)
     # receiver
@@ -383,6 +392,7 @@ def zombie(path, key):
     legs(d, key, shade, e['cloth_d'], spread=kit['legs'],
          thick=1.4 if key == 'brute' else 1.0)
 
+    mark('body')
     if key == 'boss':
         for ang, ln in ((144, 58), (160, 70), (178, 74), (196, 70), (214, 58)):
             a = math.radians(ang)
@@ -425,6 +435,7 @@ def zombie(path, key):
         cel(d, tx - 4, ty + 86, 54, 48, e['cloth'], e['cloth_d'], shade, w=10)
 
     # arms
+    mark('arms')
     for (sx, sy), (ex, ey), (hx, hy), aw in kit['arms']:
         if key == 'armored' and sy > ty:
             continue
@@ -433,6 +444,7 @@ def zombie(path, key):
              scale=1.3 if key in ('brute', 'boss') else 1.0)
 
     # head
+    mark('head')
     hx, hy, hr = kit['head']
     if key == 'screamer':
         for i in range(7):
@@ -475,6 +487,7 @@ def zombie(path, key):
                  (hx + 34, hy + 56)], (66, 78, 90, 255), w=7)
         rrect(d, hx + 20, hy + 40, hx + 52, hy + 54, 5, (44, 54, 64, 255), ink=INK, w=5)
 
+    mark('details')
     if key == 'normal':
         d.line(_pts([(tx - 20, ty - 24), (tx + 14, ty - 16), (tx + 2, ty + 16)]),
                fill=(92, 106, 78, 255), width=_p(6))
@@ -644,6 +657,7 @@ WEAPONS = {
 
 def make_weapon(name):
     img, d = weapon_base()
+    mark('weapon')
     WEAPONS[name](d)
     return finish_weapon(img, os.path.join(WEAPON_OUT, f'weapon_{name}.png'), name)
 
@@ -727,7 +741,8 @@ def palette_sheet(path):
 
 
 # ------------------------------------------------------------------- main ---
-def main():
+def legacy_main():
+    """Old flat-output run, kept for the sheet code below. Not the entry point."""
     os.makedirs(CHAR_OUT, exist_ok=True)
     os.makedirs(WEAPON_OUT, exist_ok=True)
     os.makedirs(SHEETS, exist_ok=True)
@@ -804,6 +819,12 @@ def main():
         json.dump(frames, f, indent=2)
         f.write('\n')
     print('done')
+
+
+def main():
+    """Write the handoff sprite tree, not the old flat folders."""
+    from export_sprites import main as export_main
+    export_main()
 
 
 if __name__ == '__main__':

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 1024 1024">
+  <title>Left 4 Galta sprite</title>
+  <g id="weapon">
+    <title>السلاح</title>
+    <rect x="272" y="448" width="480" height="144" rx="56" fill="#48505a"/><rect x="288" y="464" width="448" height="112" rx="40" fill="none" stroke="#0b0f13" stroke-width="32"/><rect x="464" y="416" width="224" height="56" rx="20" fill="#acb8c4"/><rect x="474" y="426" width="204" height="36" rx="10" fill="none" stroke="#0b0f13" stroke-width="20"/><rect x="736" y="488" width="160" height="64" rx="16" fill="#46505c"/><rect x="750" y="502" width="132" height="36" rx="2" fill="none" stroke="#0b0f13" stroke-width="28"/><rect x="480" y="576" width="152" height="232" rx="20" fill="#363c46"/><rect x="496" y="592" width="120" height="200" rx="4" fill="none" stroke="#0b0f13" stroke-width="32"/><polyline points="520,624 520,768" fill="none" stroke="#768292" stroke-width="20" stroke-linejoin="miter" stroke-linecap="butt"/><polygon points="304,576 440,576 408,720 280,696" fill="#242931" stroke="none"/><polyline points="304,576 440,576 408,720 280,696 304,576" fill="none" stroke="#0d0b0a" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/><polyline points="288,472 104,528 112,624 272,576" fill="none" stroke="#323842" stroke-width="32" stroke-linejoin="round" stroke-linecap="round"/><polyline points="288,472 104,528 112,624 272,576" fill="none" stroke="#606a78" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/><rect x="560" y="400" width="56" height="48" rx="12" fill="#46505c"/><rect x="568" y="408" width="40" height="32" rx="4" fill="none" stroke="#0b0f13" stroke-width="16"/>
+  </g>
+</svg>

@@ -1,0 +1,48 @@
+{
+  "name": "zombie_spitter",
+  "type": "zombies",
+  "canvas": [
+    512,
+    512
+  ],
+  "facing": "+X",
+  "source": "tools/art/gen_anim.py",
+  "layers": [
+    "legs",
+    "body",
+    "arms",
+    "head"
+  ],
+  "frames": {
+    "walk": {
+      "count": 4,
+      "fps": 8,
+      "files": [
+        "001",
+        "002",
+        "003",
+        "004"
+      ]
+    },
+    "attack": {
+      "count": 3,
+      "fps": 10,
+      "files": [
+        "001",
+        "002",
+        "003"
+      ]
+    },
+    "death": {
+      "count": 4,
+      "fps": 8,
+      "files": [
+        "001",
+        "002",
+        "003",
+        "004"
+      ]
+    }
+  },
+  "safe_radius": 219.5
+}

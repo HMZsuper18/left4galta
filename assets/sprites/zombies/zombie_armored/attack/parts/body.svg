@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 2048 2048">
+  <title>Left 4 Galta sprite</title>
+  <g transform="translate(2.00 2.00) scale(0.997623)">
+  <g id="body">
+    <title>الجسم</title>
+    <ellipse cx="936" cy="1024" rx="400" ry="384" fill="#96a6a0"/><ellipse cx="996" cy="1084" rx="400" ry="384" fill="#6e7e7a"/><ellipse cx="900" cy="988" rx="368" ry="353" fill="#96a6a0"/><ellipse cx="816" cy="904" rx="120" ry="115" fill="#96a6a0"/><ellipse cx="936" cy="1024" rx="372" ry="356" fill="none" stroke="#0d0b0a" stroke-width="56"/><polygon points="608,755 1216,717 1144,986 576,966" fill="#505e6a" stroke="none"/><polyline points="608,755 1216,717 1144,986 576,966 608,755" fill="none" stroke="#0d0b0a" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/><polygon points="632,1158 1200,1185 1112,1370 600,1339" fill="#36424c" stroke="none"/><polyline points="632,1158 1200,1185 1112,1370 600,1339 632,1158" fill="none" stroke="#0d0b0a" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/><rect x="688" y="560" width="488" height="168" rx="48" fill="#7c8c9a"/><rect x="706" y="578" width="452" height="132" rx="30" fill="none" stroke="#0d0b0a" stroke-width="36"/><rect x="688" y="1320" width="488" height="168" rx="48" fill="#7c8c9a"/><rect x="706" y="1338" width="452" height="132" rx="30" fill="none" stroke="#0d0b0a" stroke-width="36"/><polygon points="1280,1168 1624,1248 1592,1544 1248,1464" fill="#566472" stroke="none"/><polyline points="1280,1168 1624,1248 1592,1544 1248,1464 1280,1168" fill="none" stroke="#0d0b0a" stroke-width="44" stroke-linejoin="round" stroke-linecap="round"/><polygon points="1328,1224 1568,1280 1536,1488 1296,1432" fill="#8294a2" stroke="none"/><polyline points="1328,1224 1568,1280 1536,1488 1296,1432 1328,1224" fill="none" stroke="#0d0b0a" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/><polyline points="1416,1288 1416,1456" fill="none" stroke="#343e48" stroke-width="32" stroke-linejoin="miter" stroke-linecap="butt"/>
+  </g>
+  </g>
+</svg>

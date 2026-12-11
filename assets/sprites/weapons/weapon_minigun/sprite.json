@@ -1,0 +1,22 @@
+{
+  "name": "weapon_minigun",
+  "type": "weapons",
+  "canvas": [
+    256,
+    256
+  ],
+  "facing": "+X",
+  "source": "tools/gen_galta_arcade.py",
+  "layers": [
+    "weapon"
+  ],
+  "frames": {
+    "idle": {
+      "count": 1,
+      "fps": 0,
+      "files": [
+        "001"
+      ]
+    }
+  }
+}

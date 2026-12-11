@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 2048 2048">
+  <title>Left 4 Galta sprite</title>
+  <g transform="translate(8.00 8.00) scale(0.992977)">
+  <g id="details">
+    <title>التفاصيل</title>
+    <polygon points="1336,792 1464,664 1496,824" fill="#e6d6b8" stroke="none"/><polyline points="1336,792 1464,664 1496,824 1336,792" fill="none" stroke="#0d0b0a" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/><polygon points="1336,1208 1464,1336 1496,1176" fill="#e6d6b8" stroke="none"/><polyline points="1336,1208 1464,1336 1496,1176 1336,1208" fill="none" stroke="#0d0b0a" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+  </g>
+</svg>

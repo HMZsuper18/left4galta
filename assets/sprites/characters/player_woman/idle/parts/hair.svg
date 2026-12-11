@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 2048 2048">
+  <title>Left 4 Galta sprite</title>
+  <g id="hair">
+    <title>الشعر</title>
+    <polyline points="1000,1120 784,1272 600,1424" fill="none" stroke="#0d0b0a" stroke-width="216" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="1000" cy="1120" rx="108" ry="108" fill="#0d0b0a"/><ellipse cx="600" cy="1424" rx="108" ry="108" fill="#0d0b0a"/><polyline points="1016,1136 800,1288 616,1440" fill="none" stroke="#462218" stroke-width="152" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="1000" cy="1120" rx="76" ry="76" fill="#462218"/><ellipse cx="784" cy="1272" rx="76" ry="76" fill="#462218"/><ellipse cx="600" cy="1424" rx="76" ry="76" fill="#462218"/><polyline points="1000,1120 784,1272 600,1424" fill="none" stroke="#6c3828" stroke-width="120" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="1000" cy="1120" rx="60" ry="60" fill="#6c3828"/><ellipse cx="784" cy="1272" rx="60" ry="60" fill="#6c3828"/><ellipse cx="600" cy="1424" rx="60" ry="60" fill="#6c3828"/><polyline points="952,1168 760,1320 624,1456" fill="none" stroke="#0d0b0a" stroke-width="144" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="952" cy="1168" rx="72" ry="72" fill="#0d0b0a"/><ellipse cx="624" cy="1456" rx="72" ry="72" fill="#0d0b0a"/><polyline points="952,1168 760,1320 624,1456" fill="none" stroke="#462218" stroke-width="96" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="952" cy="1168" rx="48" ry="48" fill="#462218"/><ellipse cx="760" cy="1320" rx="48" ry="48" fill="#462218"/><ellipse cx="624" cy="1456" rx="48" ry="48" fill="#462218"/>
+  </g>
+</svg>

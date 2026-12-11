@@ -1,0 +1,22 @@
+{
+  "name": "bench",
+  "type": "tiles",
+  "canvas": [
+    64,
+    64
+  ],
+  "facing": "+X",
+  "source": "external raster, original source unknown",
+  "layers": [
+    "artwork"
+  ],
+  "frames": {
+    "idle": {
+      "count": 1,
+      "fps": 0,
+      "files": [
+        "001"
+      ]
+    }
+  }
+}

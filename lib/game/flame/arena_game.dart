@@ -39,18 +39,18 @@ class ArenaGame extends FlameGame {
   @override
   Future<void> onLoad() async {
     images.prefix = 'assets/';
-    _floor = await _sprite('sprites/tiles/floor_grass.png');
-    _wall = await _sprite('sprites/tiles/wall_dark.png');
+    _floor = await _sprite('sprites/runtime/tiles/floor_grass.png');
+    _wall = await _sprite('sprites/runtime/tiles/wall_dark.png');
     for (final texture
         in GameData.instance.zombies.values.map((z) => z.texture).toSet()) {
       _zombieSprites[texture] =
-          await _smallSprite('sprites/characters/$texture', target: 160);
+          await _smallSprite('sprites/runtime/characters/$texture', target: 160);
       _zombieFrac[texture] = await _bodyHeightFraction(_zombieSprites[texture]!);
     }
     for (final entry in GameData.instance.animSpecs.entries) {
       try {
         final image =
-            await images.load('sprites/zombies/anim/${entry.key}.png');
+            await images.load('sprites/runtime/zombies/anim/${entry.key}.png');
         _zombieAnims[entry.key] = ZombieAnim(image: image, spec: entry.value);
       } catch (_) {
         // Missing atlas: the still sprite stays as the fallback below.
@@ -63,12 +63,12 @@ class ArenaGame extends FlameGame {
       'player_blue',
     ]) {
       _playerSprites[name] =
-          await _smallSprite('sprites/characters/$name.png', target: 128);
+          await _smallSprite('sprites/runtime/characters/$name.png', target: 128);
       _playerFrac[name] = await _bodyHeightFraction(_playerSprites[name]!);
     }
     for (final weapon in GameData.instance.weapons.values) {
       _weaponSprites[weapon.id] = await _smallSprite(
-        'sprites/weapons/${weapon.texture}',
+        'sprites/runtime/weapons/${weapon.texture}',
         frame: GameData.instance.weaponFrames[weapon.id],
         target: 96,
       );

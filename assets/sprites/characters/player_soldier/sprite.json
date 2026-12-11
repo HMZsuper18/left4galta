@@ -1,0 +1,28 @@
+{
+  "name": "player_soldier",
+  "type": "characters",
+  "canvas": [
+    512,
+    512
+  ],
+  "facing": "+X",
+  "source": "tools/gen_galta_arcade.py",
+  "layers": [
+    "legs",
+    "body",
+    "head",
+    "arms",
+    "weapon",
+    "hands"
+  ],
+  "frames": {
+    "idle": {
+      "count": 1,
+      "fps": 0,
+      "files": [
+        "001"
+      ]
+    }
+  },
+  "safe_radius": 220.5
+}
